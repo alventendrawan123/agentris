@@ -1,0 +1,41 @@
+id,text,intent,group_id,split
+SYN-PM-041,Hasil pesanan acara komunitas sudah masuk 315 ribu.,pemasukan,pm_pesanan_komunitas,validation
+SYN-PM-042,Buat penerimaan Rp315.000 dari order acara komunitas.,pemasukan,pm_pesanan_komunitas,validation
+SYN-PM-043,"Catet duit masuk 33rb, hasil tiga bungkus nasi uduk.",pemasukan,pm_penjualan_nasi_uduk,validation
+SYN-PM-044,"Tiga nasi uduk tadi menghasilkan 33.000, masukin ke kas.",pemasukan,pm_penjualan_nasi_uduk,validation
+SYN-PM-045,"Pesanan makan dibayar 50 ribu, kembaliannya 8 ribu. Catat yang masuk 42 ribu ya.",pemasukan,pm_penjualan_kembalian,validation
+SYN-PM-046,Masuk bersih 42rb dari pembayaran tamu tadi setelah kembalian.,pemasukan,pm_penjualan_kembalian,validation
+SYN-PM-047,"Cattt pemasukan 23rb, pembeli udh bayar makan.",pemasukan,pm_penerimaan_salah_ketik,validation
+SYN-PM-048,Tolong simpan pemasukn 23.000 dari pelanggan yang sudah bayar.,pemasukan,pm_penerimaan_salah_ketik,validation
+SYN-PM-049,"Onde-onde titipan tadi dibeli semua, dapat Rp40.000.",pemasukan,pm_penjualan_jajanan,validation
+SYN-PM-050,Masukkan uang masuk empat puluh ribu dari penjualan onde-onde.,pemasukan,pm_penjualan_jajanan,validation
+SYN-PG-041,Hari ini beli wadah kertas buat pesanan Rp57.000.,pengeluaran,pg_pesanan_wadah,validation
+SYN-PG-042,Uang keluar 57 ribu untuk kemasan kertas.,pengeluaran,pg_pesanan_wadah,validation
+SYN-PG-043,"Tempe buat stok penyetan dibayar 17rb, simpan catatannya.",pengeluaran,pg_belanja_tempe,validation
+SYN-PG-044,"Aku bayar 17000 buat tempe jualan, masukin biayanya.",pengeluaran,pg_belanja_tempe,validation
+SYN-PG-045,"Pulsa nomor warung habis Rp30.000, catat pengeluarannya.",pengeluaran,pg_topup_pulsa_toko,validation
+SYN-PG-046,Isi ulang pulsa khusus nomor usaha tiga puluh ribu.,pengeluaran,pg_topup_pulsa_toko,validation
+SYN-PG-047,Catetin ongkos cuci taplak meja warung Rp33.000.,pengeluaran,pg_cuci_taplak,validation
+SYN-PG-048,Keluar 33k buat laundry taplak warung tadi.,pengeluaran,pg_cuci_taplak,validation
+SYN-PG-049,Msukin pngluaran 16rb beli gulla buat stok minuman.,pengeluaran,pg_belanja_gula_typo,validation
+SYN-PG-050,Biaya gula dapur 16000 tadi tolong dicatet.,pengeluaran,pg_belanja_gula_typo,validation
+SYN-RK-041,"Untuk Jumat sampai Minggu kemarin, uang masuk dan uang keluar masing-masing berapa?",rekap,rk_rekap_akhir_pekan,validation
+SYN-RK-042,Tampilkan ringkasan transaksi akhir pekan kemarin.,rekap,rk_rekap_akhir_pekan,validation
+SYN-RK-043,Total penerimaan warung di Agustus berapa?,rekap,rk_pemasukan_agustus,validation
+SYN-RK-044,Aku butuh angka pemasukan khusus bulan Agustus.,rekap,rk_pemasukan_agustus,validation
+SYN-RK-045,Hitungkan selisih kas untuk dua hari sebelum hari ini.,rekap,rk_selisih_kemarin_lusa,validation
+SYN-RK-046,Aku perlu hasil uang masuk dikurangi belanja untuk kemarin dan kemarin lusa.,rekap,rk_selisih_kemarin_lusa,validation
+SYN-RK-047,Hari Jumat lalu transaksi penjualan ada berapa?,rekap,rk_rekap_jumat,validation
+SYN-RK-048,Butuh hitungan nota jual untuk Jumat kemarin.,rekap,rk_rekap_jumat,validation
+SYN-RK-049,Pngen liat selsh kas pekan lalu.,rekap,rk_selisih_salah_ketik,validation
+SYN-RK-050,Tunjukkin rekap selisih uang masuk dan keluar minggu kemarin.,rekap,rk_selisih_salah_ketik,validation
+SYN-LK-041,Bantu atur dua monitor di laptop.,di_luar_konteks,lk_layar_komputer,validation
+SYN-LK-042,Gimana supaya layar laptop bisa disambung ke monitor kedua?,di_luar_konteks,lk_layar_komputer,validation
+SYN-LK-043,Tolong bikin daftar persiapan nikah sederhana.,di_luar_konteks,lk_jadwal_nikah,validation
+SYN-LK-044,Buat susunan persiapan resepsi buat keluargaku.,di_luar_konteks,lk_jadwal_nikah,validation
+SYN-LK-045,Kasih kata-kata penyemangat buat ujian besok.,di_luar_konteks,lk_kutipan,validation
+SYN-LK-046,Carikan kalimat motivasi sebelum ujian.,di_luar_konteks,lk_kutipan,validation
+SYN-LK-047,Boleh hitung total kalori makananku hari ini?,di_luar_konteks,lk_kalori_pribadi,validation
+SYN-LK-048,Berapa kalori yang aku makan dari sarapan sampai malam?,di_luar_konteks,lk_kalori_pribadi,validation
+SYN-LK-049,"Gitar bru susah disetem, gmn caranya?",di_luar_konteks,lk_alat_musik_typo,validation
+SYN-LK-050,Cara nyetm gitar pakai tuner gimana?,di_luar_konteks,lk_alat_musik_typo,validation
