@@ -1,0 +1,49 @@
+id,text,intent,group_id,split
+SYN-PM-051,"Penerimaan katering rapat guru hari Senin empat ratus dua puluh ribu, tulis ke kas.",pemasukan,pm_pesanan_guru,test
+SYN-PM-052,Uang 15k sudah aku terima dari orang yang ambil nasi campur barusan.,pemasukan,pm_jual_nasi_satuan,test
+SYN-PM-053,Dompet digital warung bertambah tujuh puluh dua ribu setelah pembeli bayar makanannya.,pemasukan,pm_pembayaran_dompet_digital,test
+SYN-PM-054,Dari jualan di acara RT tadi dapat Rp175.500. Tambah ke catatan pendapatan dong.,pemasukan,pm_pendapatan_acara,test
+SYN-PM-055,"Pecel ayam sama teh anget laku 29rb, masukkin dlu ya.",pemasukan,pm_nota_informal,test
+SYN-PM-056,"Nih ada hasil jual lauk buat pesanan langganan, nanti aku isi angkanya.",pemasukan,pm_pesanan_lauk_tanpa_angka,test
+SYN-PM-057,"Log sales ayam geprek buat siang ini, payment received Rp67,000.",pemasukan,pm_receive_campur,test
+SYN-PM-058,Omez jualan jam istirahat 88rb tolg dcatet.,pemasukan,pm_penerimaan_typo,test
+SYN-PM-059,"Catet pembayaran dari kantin untuk sepuluh bungkus nasi, seratus lima puluh ribu.",pemasukan,pm_kantin_sekolah,test
+SYN-PM-060,"Duit untuk pesanan soto daging baru diterima hari ini, 34.500.",pemasukan,pm_nota_terlambat,test
+SYN-PM-061,Telur pindang habis terjual dan kas bertambah 45 ribu.,pemasukan,pm_jual_telur,test
+SYN-PM-062,Tolong masukin penerimaan Rp105.000 untuk order tambahan yang baru saja dibayar.,pemasukan,pm_penerimaan_ulang,test
+SYN-PG-051,"Pengluarn hari ini, ambil kas 62rb buat belanja cabai pasar.",pengeluaran,pg_uang_kas_pasar,test
+SYN-PG-052,Harga ikan nila dari pemasok tadi 88 ribu dan sudah aku bayar.,pengeluaran,pg_ikan_kolam,test
+SYN-PG-053,Biaya servis kulkas penyimpan bahan 120k. Tolong masuk ke catatan kas.,pengeluaran,pg_servis_kulkas,test
+SYN-PG-054,"Stok celemek buat staf habis, aku beli lagi Rp46.000. Catat ya.",pengeluaran,pg_beli_apron,test
+SYN-PG-055,"Yang barusan dibayar untuk belanja tahu dagangan, masukin ke biaya dulu.",pengeluaran,pg_bahan_tanpa_nominal,test
+SYN-PG-056,"Pakai uang kas untuk bayar tukang yang benerin meja depan, Rp55.500.",pengeluaran,pg_biaya_meja,test
+SYN-PG-057,Dari kas keluar 9.500 buat beli gulungan kertas mesin struk.,pengeluaran,pg_keperluan_kasir,test
+SYN-PG-058,Catat pembayaran langganan internet warung sebesar 155 ribu.,pengeluaran,pg_biaya_langganan,test
+SYN-PG-059,"Entry expense untuk food supply tadi pagi, total 190k.",pengeluaran,pg_food_supply,test
+SYN-PG-060,Tambah ongkos becak pulang dari pasar 13k ke catatan biaya warung.,pengeluaran,pg_ongkos_belanja,test
+SYN-PG-061,"Piring saji beli baru tiga biji, habis empat puluh delapan ribu.",pengeluaran,pg_perlengkapan_saji,test
+SYN-PG-062,"Beli jeruk stok minuman 41 ribu, tlg tulis ke pngluaran.",pengeluaran,pg_belanja_jeruk,test
+SYN-RK-051,Tampilkan uang masuk dan uang keluar dari akhir September sampai awal Oktober.,rekap,rk_rekap_lintas_bulan,test
+SYN-RK-052,Di catatan tanggal 27 Agustus ada berapa nota yang sudah tercatat?,rekap,rk_nota_tanggal_tertentu,test
+SYN-RK-053,"Show monthly cash summary warung, khusus Oktober.",rekap,rk_rekap_campur,test
+SYN-RK-054,Bisa liat slsih pmsukan sama biaya untuk hari ini ga?,rekap,rk_rekap_selisih_typo,test
+SYN-RK-055,"Selama dua minggu terakhir, setelah uang keluar dikurangi dari uang masuk, sisanya berapa?",rekap,rk_selisih_dua_pekan,test
+SYN-RK-056,"Ambil angka belanja warung dari tanggal 15 bulan ini hingga kemarin, aku butuh totalnya.",rekap,rk_biaya_sejak_tanggal,test
+SYN-RK-057,"Untuk pekan ketiga September, berapa pendapatan yang sudah masuk catatan?",rekap,rk_omzet_pekan_ketiga,test
+SYN-RK-058,Boleh cek total uang yang keluar dari kas warung selama tiga bulan terakhir?,rekap,rk_keluar_tiga_bulan,test
+SYN-RK-059,Tolong jumlahkan semua penjualan yang tersimpan untuk Sabtu dan Minggu lalu.,rekap,rk_pendapatan_dua_hari,test
+SYN-RK-060,"Dalam bulan Oktober, ada berapa transaksi yang masuk catatan warung?",rekap,rk_jumlah_transaksi_bulan,test
+SYN-RK-061,"Bikinin rangkuman kas dari Senin kemarin sampai hari ini, aku mau lihat totalnya.",rekap,rk_laporan_singkat,test
+SYN-RK-062,Boleh hitung berapa uang yang dikeluarkan warung pada 8 sampai 14 Agustus?,rekap,rk_biaya_pekan_kedua,test
+SYN-LK-051,Bikin resep kue ulang tahun buat di rumah dong.,di_luar_konteks,lk_resep_rumah,test
+SYN-LK-052,Tolong konversi 7 kilometer ke sentimeter untuk tugas sekolah.,di_luar_konteks,lk_konversi_pelajaran,test
+SYN-LK-053,"Carikan hadiah buat teman yang datang minggu depan, budget pribadi 90rb.",di_luar_konteks,lk_pesanan_pribadi,test
+SYN-LK-054,"Rekap kas kelas dari iuran siswa dan belanja alat tulis, ya.",di_luar_konteks,lk_kas_kelas,test
+SYN-LK-055,Gmn cranya naik level cepet di game ini?,di_luar_konteks,lk_game,test
+SYN-LK-056,Tolong buat ringkasan artikel sejarah musik keroncong.,di_luar_konteks,lk_artikel_musik,test
+SYN-LK-057,Catat gaji pribadi bulan ini masuk empat juta ke rekening rumah tangga.,di_luar_konteks,lk_pendapatan_pribadi,test
+SYN-LK-058,Bantu susun itinerary naik kereta selama tiga hari.,di_luar_konteks,lk_perjalanan_kereta,test
+SYN-LK-059,"Kasih contoh soal pecahan untuk anak SD, plis.",di_luar_konteks,lk_latihan_sekolah,test
+SYN-LK-060,Laptopnya nggak mau nyala abis dicas. Apa yang harus kucek?,di_luar_konteks,lk_barang_elektronik,test
+SYN-LK-061,Show me a trailer for a science-fiction series.,di_luar_konteks,lk_film_acara,test
+SYN-LK-062,Tuliskan pesan selamat atas kelahiran anak untuk teman kantor.,di_luar_konteks,lk_ucapan_formal,test
