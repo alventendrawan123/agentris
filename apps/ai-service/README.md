@@ -4,7 +4,7 @@
 ## Sumber data dan pustaka
 | Item | Sumber | Catatan |
 | :--- | :--- | :--- |
-| Dataset intent | (TODO, dari Jauza) | sintetis / primer |
+| Dataset intent | [CSV dan panduan label](../../data-science/datasets/intent/README.md) | 248 pesan sintetis berdasarkan alur penggunaan Agentris |
 | scikit-learn, FastAPI, ... | pypi.org | versi di requirements.txt |
 
 ## Preprocessing
@@ -19,10 +19,10 @@
 Alasan memilih: TODO
 
 ## Distribusi kelas dan penanganannya
-TODO
+Setiap label memiliki 40 pesan latih, 10 pesan validasi, dan 12 pesan uji. [Catatan pembagian data](../../data-science/datasets/intent/SPLIT.md).
 
 ## Uji pesan di luar konteks (10 pesan)
-TODO
+Gunakan SYN-LK-051 sampai SYN-LK-060 dari data uji. [Skenario dan hasil yang diharapkan](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi).
 
 ## Model sentimen ulasan
 TODO
