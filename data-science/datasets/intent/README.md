@@ -34,11 +34,16 @@ Utamakan tindakan yang diminta atau kejadian yang dinyatakan. Kata seperti “bi
 - Pesan tentang uang pribadi atau kas lain tetap `di_luar_konteks` meski bentuk kalimatnya menyerupai permintaan pencatatan atau rekap. Konteks warung juga dapat tersirat dari rincian pesanan, bahan jualan, atau kas usaha.
 - Sisihkan untuk ditinjau bersama jika arah uang tidak jelas atau satu pesan meminta dua tindakan berbeda. Contohnya “catat 20 ribu” dan “catat belanja 20 ribu lalu tampilkan rekap hari ini”. Pesan seperti ini belum memiliki aturan penanganan yang disepakati untuk satu label.
 
+### Kasus yang mudah tertukar
+
+- Permintaan menghitung pecahan atau persen murni, meringkas kas organisasi lain, atau mencatat transaksi pribadi diberi label `di_luar_konteks`. Permintaan menghitung data yang sudah tersimpan di kas warung diberi label `rekap`.
+- Dana yang dikembalikan pemasok karena warung kelebihan bayar masuk ke kas warung, sehingga labelnya `pemasukan`. Uang yang dikembalikan warung ke pelanggan berlabel `pengeluaran`. Periksa siapa yang mengirim dan menerima uang.
+
 ## File dan pembagian data
 
-- [Data latih](intent_train.csv) berisi 448 pesan. Tambahan contoh berfokus pada pemasukan yang arahnya tersirat dan pesan keuangan pribadi yang menyerupai transaksi warung.
-- [Data validasi](intent_validation.csv) berisi 40 pesan. Split ini dipertahankan sebagai acuan yang sama saat memilih konfigurasi dengan data latih lama atau baru.
-- [Data uji](intent_test.csv) berisi 80 pesan dari skenario baru yang terpisah.
+- [Data latih](intent_train.csv) berisi 608 pesan. Tambahan mencakup contoh di luar konteks yang mirip transaksi, transaksi usaha tanpa nominal, dana balik dari pemasok, dan refund pelanggan.
+- [Data validasi](intent_validation.csv) berisi 88 pesan. Skenario tambahan membantu memilih konfigurasi pada jenis pesan yang sama sulitnya dengan kasus penggunaan AE.
+- [Data uji](intent_test.csv) berisi 144 pesan. Angka ini mencakup 80 pesan dari versi sebelumnya dan 64 pesan dari skenario uji tambahan.
 - [Catatan pembagian data](SPLIT.md) menjelaskan distribusi per label, pemisahan skenario, dan contoh untuk uji batas konteks.
 
 Format ini disiapkan untuk ditinjau Delvin dan Jibrael. Bagian yang perlu mereka konfirmasi sebelum pelatihan adalah nama label, pemetaan ke alur aplikasi, dan penanganan pesan dengan lebih dari satu maksud.

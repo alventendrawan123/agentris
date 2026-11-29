@@ -79,3 +79,67 @@ SYN-LK-191,Rangkum pesan moral dongeng kancil buat pelajaran bahasa Indonesia.,d
 SYN-LK-192,Knpa kalo hujan payungku suka kebalik ketiup angin?,di_luar_konteks,lk_v2_hujan_typo,test
 SYN-LK-193,Coba jelaskan cara membetulkan speaker bluetooth yang suaranya cempreng.,di_luar_konteks,lk_v2_suara_speaker,test
 SYN-LK-194,"Mau belajar gitar, enaknya mulai dari kunci apa?",di_luar_konteks,lk_v2_gitar_orang_baru,test
+SYN-PM-343,"Uang dari sop yang dibawa rombongan sudah di tangan. Aku belum hitung, boleh buatkan draf penjualan?",pemasukan,pm_v3_noamount_tunai_sop,test
+SYN-PM-344,Pencairan untuk pesanan online semalam sudah terlihat di rekening kios. Aku baru kirim angkanya nanti.,pemasukan,pm_v3_noamount_pencairan_online,test
+SYN-PM-345,"Pelanggan yang kemarin utang paket sambal sudah melunasi semuanya. Buat catatan duit masuk dulu, nominal belum kucek.",pemasukan,pm_v3_noamount_sambel,test
+SYN-PM-346,Barusan seluruh jajanan yang kutitip di depan pasar sudah terjual dan uangnya diterima. Aku cek totalnya nanti ya.,pemasukan,pm_v3_noamount_jajan_pasar,test
+SYN-PM-347,"Customer paid cash buat paket makan rapat tadi, tulis drafnya dulu. Jumlah belum sempat aku hitung.",pemasukan,pm_v3_noamount_cash_party,test
+SYN-PM-348,"Uangnya jualan udh msuk dr pelanggan catering. Nominal blm ketemu di mutasi, bikn draf.",pemasukan,pm_v3_noamount_pembayaran_rekening,test
+SYN-PM-349,Bukti mutasi menunjukkan pemasok daging mengembalikan Rp26.000 karena harga awal faktur terlalu tinggi.,pemasukan,pm_v3_returnin_daging,test
+SYN-PM-350,Distributor bumbu setor balik 35k ke rekening usaha. Dia bilang pembayaran warung tadi masuk dua kali.,pemasukan,pm_v3_returnin_double_bumbu,test
+SYN-PM-351,Warung kelebihan kirim uang untuk bahan baku. Agen sudah mengembalikan senilai Rp81.500 ke kas.,pemasukan,pm_v3_returnin_saldo_berlebih,test
+SYN-PM-352,"Ada kiriman balik dua belas ribu dari grosir gelas, uang lebih yang ditransfer warung pagi tadi.",pemasukan,pm_v3_returnin_gelas,test
+SYN-PM-353,Pemasok tadi datang dan mengembalikan Rp73.000 secara tunai setelah salah menagih harga satu peti.,pemasukan,pm_v3_returnin_setoran_peti,test
+SYN-PM-354,Uang kmbalian dari suplier udh balik 44rb ke rekening dagang. Itu dr kelebihan byr tadi.,pemasukan,pm_v3_returnin_typo,test
+SYN-PG-343,"Pembayaran air mineral untuk jualan aku selesaikan tadi. Bikin catatan uang keluar, nanti kulengkapi angkanya.",pengeluaran,pg_v3_noamount_minum,test
+SYN-PG-344,Kardus untuk pesanan bungkus sudah kubayar ke toko. Belum sempat kulihat nilai struknya.,pengeluaran,pg_v3_noamount_sorban_kemasan,test
+SYN-PG-345,"Aku sudah membayar iuran kebersihan kios. Nominalnya masih belum pasti, bikin draf biayanya dulu.",pengeluaran,pg_v3_noamount_biaya_kebersihan,test
+SYN-PG-346,Ongkos truk untuk antar stok piring sudah diserahkan dari laci kas. Bukti bayar belum aku buka.,pengeluaran,pg_v3_noamount_supir,test
+SYN-PG-347,"Buatin draf ongkos betulin gagang kompor dapur dagangan. Aku udah bayar, cuma angkanya menyusul.",pengeluaran,pg_v3_noamount_kerusakan,test
+SYN-PG-348,"Bru byr tukang lampu kios pake uang kas. Masukin ke catatan pngluaran, nomnl nti.",pengeluaran,pg_v3_noamount_typo_pencahayaan,test
+SYN-PG-349,Kasir sudah balikkan Rp42.000 ke pembeli karena minumannya tidak ikut terantar.,pengeluaran,pg_v3_refundout_cek_kasir,test
+SYN-PG-350,Ada pesanan dibatalkan pas ramai. Uang 92 ribunya telah kulepas dari kas buat dibayar kembali ke pelanggan.,pengeluaran,pg_v3_refundout_rame,test
+SYN-PG-351,Tolong input refund Rp118.500 dari rekening usaha ke pemesan karena kami salah mengirim paket.,pengeluaran,pg_v3_refundout_rupiah_transfer,test
+SYN-PG-352,"Customer order dibatalkan, kasir gave back 18k tunai ke orang yang pesan.",pengeluaran,pg_v3_refundout_cash_back,test
+SYN-PG-353,Warung balikin selisih 9 ribu ke pelanggan yang ditagih harga menu lama terlalu tinggi.,pengeluaran,pg_v3_refundout_overcharge,test
+SYN-PG-354,"Uang ke pembeli udh diblikin 53rb, dia batal ambil lauk. Tlg tulisin pngluaran kas.",pengeluaran,pg_v3_refundout_typo_total,test
+SYN-RK-343,Kasih total penerimaan sama biaya dari buku warung untuk tiga tanggal terakhir April.,rekap,rk_v3_contrast_buku_akhir,test
+SYN-RK-344,Hitung selisih hasil jualan dengan uang belanja dapur yang sudah tercatat sejak awal Februari.,rekap,rk_v3_contrast_saldo_warung,test
+SYN-RK-345,"Di catatan uang warung dari Januari sampai Maret, ada berapa transaksi yang masuk sistem?",rekap,rk_v3_contrast_transaksi_tahun,test
+SYN-RK-346,"Tolong total biaya warung enam hari sebelum libur panjang, pakai transaksi yang tersimpan.",rekap,rk_v3_contrast_biaya_libur,test
+SYN-RK-347,"Kalau tiap Sabtu dan Minggu selama Agustus dijumlah, total uang masuk warung berapa?",rekap,rk_v3_contrast_akhir_pekan,test
+SYN-RK-348,Rangkum uang masuk dan biaya yang dicatat di kas kios sepanjang pekan pertama bulan ini.,rekap,rk_v3_contrast_kios_buku,test
+SYN-RK-349,"Minta angka penerimaan dari rekening dagang Selasa pekan lalu, ambil dari catatan ya.",rekap,rk_v3_contrast_penerimaan_pribadi,test
+SYN-RK-350,Jumlah catatan keluar dan masuk selama dua hari buka kembali di lapak itu berapa ya?,rekap,rk_v3_contrast_nota_luar,test
+SYN-RK-351,Berapa kas masuk dan kas keluar dari usaha antara 10 dan 14 November? Tolong pisahkan angkanya.,rekap,rk_v3_contrast_dana_rt,test
+SYN-RK-352,Show me the stall's recorded cash out untuk dua pekan awal September.,rekap,rk_v3_contrast_mixed_english,test
+SYN-RK-353,Htg slsih pmsukan sm pngluaran bulan kmarin yang udh masuk ke buku.,rekap,rk_v3_contrast_typo_hitung,test
+SYN-RK-354,Bisa kasih selisih kas masuk sama uang yang sudah dibelanjakan dari catatan warung?,rekap,rk_v3_contrast_periode_tak_diberi,test
+SYN-LK-383,Berapa hasil dua pertiga ditambah lima per dua belas?,di_luar_konteks,lk_v3_math_pecah_tambah,test
+SYN-LK-384,Kalau sebelas per dua belas dikurangi lima per delapan hasilnya berapa?,di_luar_konteks,lk_v3_math_pecah_selisih,test
+SYN-LK-385,Ubah tujuh per enam belas ke bentuk desimal buat latihan.,di_luar_konteks,lk_v3_math_pecah_jadi_desimal,test
+SYN-LK-386,Empat puluh persen dari suatu angka adalah 36. Berapa angka itu?,di_luar_konteks,lk_v3_math_persen_persamaan,test
+SYN-LK-387,Nilai 72 adalah berapa persen dari 240?,di_luar_konteks,lk_v3_math_persen_seluruh,test
+SYN-LK-388,"Soal latihan, ubah nilai 320 menjadi nilai yang 15 persen lebih tinggi.",di_luar_konteks,lk_v3_math_persen_naik,test
+SYN-LK-389,Hitung brp hasil 936 dibagi 24 tanpa kalkulator.,di_luar_konteks,lk_v3_math_bagi_angka,test
+SYN-LK-390,Kuadrat tiga belas dikurangi kuadrat lima hasilnya berapa?,di_luar_konteks,lk_v3_math_pangkat,test
+SYN-LK-391,"Jumlahkan 46, 79, dan 125, lalu bagi hasilnya dengan 10.",di_luar_konteks,lk_v3_math_jumlah_nilai,test
+SYN-LK-392,Berapa komplemen dari 63 persen agar totalnya tepat seratus persen?,di_luar_konteks,lk_v3_math_komplemen,test
+SYN-LK-393,Boleh minta selisih penarikan dan setoran simpanan di pembukuan koperasi lingkungan selama Januari?,di_luar_konteks,lk_v3_org_koperasi_rw,test
+SYN-LK-394,Rekap penerimaan iuran dan belanja perlengkapan di kas gugus pramuka menjelang kemah.,di_luar_konteks,lk_v3_org_dana_pramuka,test
+SYN-LK-395,Tulis pembayaran sewa area Rp240.000 dari kas klub lari.,di_luar_konteks,lk_v3_org_biaya_tapak,test
+SYN-LK-396,Bantu jumlahkan dana masuk dan pembelian buku di kas relawan perpustakaan selama Juli.,di_luar_konteks,lk_v3_org_sumbang_perpus,test
+SYN-LK-397,Takmir menerima sumbangan Rp310.000 hari ini. Catat uangnya ke kas masjid.,di_luar_konteks,lk_v3_org_kas_takmir,test
+SYN-LK-398,Bayaran kostum 190 ribu diambil dari dana tim tari. Simpan di catatan bendahara.,di_luar_konteks,lk_v3_org_dana_tim_tari,test
+SYN-LK-399,Hitung total transaksi kas posyandu yang dicatat sejak tanggal 8 Oktober.,di_luar_konteks,lk_v3_org_kas_posyandu,test
+SYN-LK-400,Tolong rekap duit masuk kas serikat pekerja buat laporan rapat bulan ini.,di_luar_konteks,lk_v3_org_organisasi_luar,test
+SYN-LK-401,Uang dari pendaftaran peserta lomba gambar 175 ribu sudah masuk rekening panitia. Bikin catatan penerimaan.,di_luar_konteks,lk_v3_org_pendaftaran_lomba,test
+SYN-LK-402,"Keluar 185 ribu untuk servis jam tangan sendiri, tulisin di catatan pengeluaranku.",di_luar_konteks,lk_v3_personal_servis_jam,test
+SYN-LK-403,Dana tebusan 260 ribu keluar dari tabungan pribadi untuk mengambil kalung di tempat gadai.,di_luar_konteks,lk_v3_personal_gadai_emas,test
+SYN-LK-404,Honor menerjemahkan dokumen barusan Rp525.000 masuk e-wallet pribadiku. Masukkan sebagai uang masuk.,di_luar_konteks,lk_v3_personal_honor_privat,test
+SYN-LK-405,Ku bayar tiket kereta buat pulang kampung Rp213.000 dari uang saku. Masukin ke buku belanja pribadi.,di_luar_konteks,lk_v3_personal_tiket_antar,test
+SYN-LK-406,Toko alat lukis mengembalikan Rp38.000 ke rekening sendiri karena aku kelebihan bayar perlengkapan hobiku.,di_luar_konteks,lk_v3_personal_retur_hobi,test
+SYN-LK-407,Catet 48rb pngluaran dari uang pribadi buat beli jarum jahit bordir hobi.,di_luar_konteks,lk_v3_personal_jarum,test
+SYN-LK-408,"Uang kontrakan yang dibayar kakakku ke aku Rp550.000 masuk dompet pribadi, tolong simpan catatannya.",di_luar_konteks,lk_v3_personal_uang_kontrak,test
+SYN-LK-409,Biaya betulin pipa rumah Rp172.500 baru dibayar dari tabungan keluarga. Tambahkan ke uang keluar keluarga.,di_luar_konteks,lk_v3_personal_keluarga_pipa,test
+SYN-LK-410,Berapa total pengeluaran pribadi yang sudah kutulis untuk kursus foto dari awal tahun?,di_luar_konteks,lk_v3_personal_rekap_saya,test

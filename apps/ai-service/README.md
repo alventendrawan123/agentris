@@ -6,7 +6,7 @@ Pak Tommy mencatat transaksi warung saat sempat, sehingga sebagian transaksi ter
 
 | Item | Sumber | Catatan |
 | :--- | :--- | :--- |
-| Dataset intent | [CSV dan panduan label](../../data-science/datasets/intent/README.md) | 568 pesan sintetis pada dataset terbaru. Eksperimen historis menggunakan 248 pesan sintetis. |
+| Dataset intent | [CSV dan panduan label](../../data-science/datasets/intent/README.md) | 840 pesan sintetis pada dataset terbaru. Eksperimen historis menggunakan 248 pesan sintetis. |
 | scikit-learn, pandas, joblib | PyPI · [versi di requirements.txt](requirements.txt) | Pelatihan, pembacaan CSV, dan penyimpanan model |
 | FastAPI | PyPI · [versi di requirements.txt](requirements.txt) | REST API |
 
@@ -63,7 +63,7 @@ Respons galat memuat `error.code` dan `error.message`. `POST /classify` mengemba
 
 ## Distribusi kelas dan penanganannya
 
-Dataset terbaru memiliki 112 pesan latih, 10 pesan validasi, dan 20 pesan uji untuk setiap label, dengan total 568 pesan.
+Dataset terbaru berisi 608 pesan latih, 88 validasi, dan 144 uji. Kelas di luar konteks memiliki 176 pesan latih, 28 validasi, dan 48 uji. Masing-masing kelas lain memiliki 144 pesan latih, 20 validasi, dan 32 uji.
 
 Eksperimen historis menggunakan 40 pesan latih, 10 pesan validasi, dan 12 pesan uji untuk setiap label, dengan total 248 pesan. Pembagian data eksperimen seimbang dan setiap skenario dikelompokkan berdasarkan `group_id`.
 
