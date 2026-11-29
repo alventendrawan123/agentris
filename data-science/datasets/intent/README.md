@@ -36,9 +36,9 @@ Utamakan tindakan yang diminta atau kejadian yang dinyatakan. Kata seperti “bi
 
 ## File dan pembagian data
 
-- [Data latih](intent_train.csv) berisi 160 pesan.
-- [Data validasi](intent_validation.csv) berisi 40 pesan.
-- [Data uji](intent_test.csv) berisi 48 pesan.
+- [Data latih](intent_train.csv) berisi 448 pesan. Tambahan contoh berfokus pada pemasukan yang arahnya tersirat dan pesan keuangan pribadi yang menyerupai transaksi warung.
+- [Data validasi](intent_validation.csv) berisi 40 pesan. Split ini dipertahankan sebagai acuan yang sama saat memilih konfigurasi dengan data latih lama atau baru.
+- [Data uji](intent_test.csv) berisi 80 pesan dari skenario baru yang terpisah.
 - [Catatan pembagian data](SPLIT.md) menjelaskan distribusi per label, pemisahan skenario, dan contoh untuk uji batas konteks.
 
 Format ini disiapkan untuk ditinjau Delvin dan Jibrael. Bagian yang perlu mereka konfirmasi sebelum pelatihan adalah nama label, pemetaan ke alur aplikasi, dan penanganan pesan dengan lebih dari satu maksud.
