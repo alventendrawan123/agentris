@@ -21,6 +21,7 @@ class ClassifyRequest(BaseModel):
 class ClassifyResponse(BaseModel):
     intent: Intent
     confidence: float = Field(ge=0.0, le=1.0)
+    perlu_konfirmasi: bool = False
 
 
 class ErrorDetail(BaseModel):
