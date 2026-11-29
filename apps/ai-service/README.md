@@ -6,43 +6,56 @@ Pak Tommy mencatat transaksi warung saat sempat, sehingga sebagian transaksi ter
 
 | Item | Sumber | Catatan |
 | :--- | :--- | :--- |
-| Dataset intent | [CSV dan panduan label](../../data-science/datasets/intent/README.md) | 840 pesan sintetis pada dataset terbaru. Eksperimen historis menggunakan 248 pesan sintetis. |
-| scikit-learn, pandas, joblib | PyPI · [versi di requirements.txt](requirements.txt) | Pelatihan, pembacaan CSV, dan penyimpanan model |
+| Dataset intent | [CSV dan panduan label](../../data-science/datasets/intent/README.md) | 840 pesan sintetis berdasarkan alur penggunaan Agentris |
+| scikit-learn, pandas, NumPy, joblib | PyPI · [versi di requirements.txt](requirements.txt) | Pelatihan, pembacaan CSV, evaluasi ambang, dan penyimpanan model |
 | FastAPI | PyPI · [versi di requirements.txt](requirements.txt) | REST API |
 
 ## Preprocessing
 
-Normalisasi dasar mengubah teks ke huruf kecil, mengganti angka seperti `20rb` dan `17.000` dengan token `nominal`, lalu merapikan simbol dan spasi. Varian v2 juga mengenali nominal yang ditulis dengan huruf, seperti `tujuh puluh dua ribu`. Fungsi normalisasi disimpan di dalam pipeline TF-IDF bersama model Logistic Regression, sehingga prediksi dapat menerima teks mentah. [Kode preprocessing](app/preprocessing.py).
+Normalisasi dasar mengubah teks ke huruf kecil, mengganti angka seperti `20rb` dan `17.000` dengan token `nominal`, lalu merapikan simbol dan spasi. Varian v2 juga mengenali nominal yang ditulis dengan huruf, seperti `tujuh puluh dua ribu`. V3 mengenali pola tanggal, waktu, dan singkatan. V4 menambahkan token untuk istilah organisasi, topik matematika, dan nominal yang belum disebut. Pipeline TF-IDF memuat fungsi normalisasi yang sama saat pelatihan dan prediksi, sehingga API menerima teks mentah. [Kode preprocessing](app/preprocessing.py).
 
 ## Perbandingan model
 
-Semua kandidat memakai 160 pesan latih dari tim Data Science sebelum augmentasi. Kedua baseline memakai normalisasi dasar dan pengaturan Logistic Regression yang sama. Kolom `text` dipakai sebagai fitur dan `intent` sebagai label.
+Kandidat dilatih pada 608 pesan sebelum augmentasi. Kolom `text` dipakai sebagai fitur dan `intent` sebagai label. Validasi silang memakai `StratifiedGroupKFold` dengan lima fold dan tiga pembagian berulang. Variasi dari satu `group_id` berada pada fold yang sama. Augmentasi membuat variasi singkatan dan salah ketik dari bagian latih di setiap fold.
 
-Pemilihan memakai macro F1 pada 40 pesan validasi. Ketika skor validasi seri, rata-rata macro F1 dari validasi silang per skenario menjadi pembeda. Validasi silang memakai lima fold dengan tiga pembagian berulang pada 160 pesan latih. Variasi dari satu `group_id` berada pada fold yang sama. Augmentasi membuat variasi singkatan dan salah ketik dari bagian data yang digunakan untuk melatih model pada setiap fold. Setelah konfigurasi dipilih, kandidat dievaluasi pada 48 pesan uji yang sama.
+Tuning v4 menguji `C` sebesar 1, 3, 10, dan 30 dengan dua pengaturan `sublinear_tf`. Skrip memilih konfigurasi dari rata-rata macro F1 validasi silang dan macro F1 pada 88 pesan validasi. Jika rata-ratanya seri, skor validasi menentukan pilihan. Seluruh kandidat pada tabel memakai set uji yang sama. [Skrip training](training/train_intent.py).
 
-| Konfigurasi | Macro F1 validasi silang | Macro F1 validasi | Macro F1 uji lama sebelum latih ulang |
+| Konfigurasi | Macro F1 CV per skenario | Macro F1 validasi | Macro F1 uji sebelum latih ulang |
 | :--- | ---: | ---: | ---: |
-| TF-IDF unigram + Logistic Regression | 0,863 | 0,923 | 0,783 |
-| TF-IDF unigram–bigram + Logistic Regression | 0,851 | 0,926 | 0,810 |
-| Unigram–bigram + normalisasi angka-huruf (v2) | 0,853 | 0,950 | 0,833 |
-| v2 + n-gram karakter | 0,885 | 0,925 | 0,855 |
-| v2 + n-gram karakter + augmentasi | 0,874 | 0,950 | 0,876 |
-| **v2 + n-gram karakter (bobot 0,5)** | **0,881** | **0,950** | 0,852 |
+| TF-IDF unigram + Logistic Regression | 0,849 | 0,828 | 0,877 |
+| TF-IDF unigram–bigram + Logistic Regression | 0,847 | 0,818 | 0,869 |
+| v2 angka-huruf | 0,849 | 0,841 | 0,875 |
+| v2 + n-gram karakter | 0,874 | 0,865 | 0,930 |
+| v2 + n-gram karakter + augmentasi | 0,875 | 0,876 | 0,909 |
+| v2 + n-gram karakter (bobot 0,5) | 0,862 | 0,865 | 0,909 |
+| v3 + n-gram karakter + augmentasi | 0,871 | 0,887 | 0,910 |
+| v4 + n-gram karakter + augmentasi (`C=1`) | 0,878 | 0,906 | 0,942 |
+| v4 + n-gram karakter + augmentasi + `sublinear_tf` (`C=1`) | 0,881 | 0,916 | 0,949 |
+| v4 + n-gram karakter + augmentasi (`C=3`) | 0,882 | 0,929 | 0,942 |
+| v4 + n-gram karakter + augmentasi + `sublinear_tf` (`C=3`) | 0,882 | 0,929 | 0,949 |
+| **v4 + n-gram karakter + augmentasi (`C=10`)** | **0,885** | **0,929** | 0,942 |
+| v4 + n-gram karakter + augmentasi + `sublinear_tf` (`C=10`) | 0,881 | 0,929 | 0,949 |
+| v4 + n-gram karakter + augmentasi (`C=30`) | 0,884 | 0,929 | 0,942 |
+| v4 + n-gram karakter + augmentasi + `sublinear_tf` (`C=30`) | 0,883 | 0,929 | 0,942 |
 
-Varian **v2 dengan bobot fitur karakter 0,5** menyamai skor validasi tertinggi dan mendapat skor validasi silang terbaik di antara kandidat yang seri. Varian terpilih memakai TF-IDF kata unigram–bigram, n-gram karakter 2–5, dan Logistic Regression. [Skrip training](training/train_intent.py).
+Varian **v4 dengan `C=10`** mendapat rata-rata skor pemilihan tertinggi. Pipeline memakai TF-IDF kata unigram–bigram, n-gram karakter 2–5 dengan `char_wb`, dan Logistic Regression.
 
 ### Hasil model final
 
-Setelah konfigurasi dipilih, model dilatih ulang pada 200 pesan latih dan validasi dari tim Data Science, lalu disimpan sebagai `models/intent_model.joblib`. Model final mendapat **macro F1 0,852** pada set uji lama dengan 41 dari 48 prediksi benar.
+Setelah konfigurasi dipilih, model dilatih ulang pada gabungan 696 pesan latih dan validasi sebelum augmentasi. Model final memperoleh **macro F1 0,949** dan **akurasi 95,1%** pada 144 pesan uji, dengan 137 prediksi benar.
 
 | Label | Precision | Recall | F1 | Jumlah pesan |
 | :--- | ---: | ---: | ---: | ---: |
-| `pemasukan` | 0,889 | 0,667 | 0,762 | 12 |
-| `pengeluaran` | 0,706 | 1,000 | 0,828 | 12 |
-| `rekap` | 0,923 | 1,000 | 0,960 | 12 |
-| `di_luar_konteks` | 1,000 | 0,750 | 0,857 | 12 |
+| `pemasukan` | 0,935 | 0,906 | 0,921 | 32 |
+| `pengeluaran` | 0,935 | 0,906 | 0,921 | 32 |
+| `rekap` | 0,970 | 1,000 | 0,985 | 32 |
+| `di_luar_konteks` | 0,959 | 0,979 | 0,969 | 48 |
 
-Empat pesan `pemasukan` terbaca sebagai `pengeluaran` dan tiga pesan `di_luar_konteks` diarahkan ke intent lain. Set uji lama berisi pesan sintetis dan sudah diperiksa pada iterasi sebelumnya. Gunakan skornya sebagai pembanding historis. Konfirmasi target 0,95 memerlukan set uji baru dengan skenario dan label yang disiapkan secara independen.
+Pada 144 pesan uji yang sama, model final v2 sebelumnya mendapat macro F1 0,917. Eksperimen awal pada 48 pesan uji mendapat 0,852. Skor v4 menggambarkan kinerja pada pesan sintetis di benchmark yang telah ditinjau selama iterasi. Evaluasi pada pesan baru diperlukan untuk mengukur generalisasi.
+
+### Ambang konfirmasi intent
+
+Training memilih ambang dari prediksi *out-of-fold* pada data latih, dengan batas konfirmasi bawaan 20% dari pesan. Ambang **0,65** menandai **18,9%** pesan pada prediksi *out-of-fold*. Pada set uji, ambang ini menandai **11,8% (17 dari 144 pesan)** dan menangkap **6 dari 7 prediksi yang salah**. Dari 127 pesan dengan confidence minimal 0,65, 126 diprediksi benar.
 
 ### Menjalankan ulang eksperimen
 
@@ -53,27 +66,40 @@ python -m pip install -r requirements.txt
 python training/train_intent.py
 ```
 
+Training penuh menghasilkan `models/intent_model.joblib` dan `models/intent_config.json`. Gunakan `python training/train_intent.py --compare-v3` untuk membandingkan kandidat memakai data latih dan validasi.
+
 ## Menjalankan API klasifikasi
 
-Dari `apps/ai-service` dengan lingkungan Python aktif, jalankan `python -m uvicorn app.main:app`. Layanan memuat `models/intent_model.joblib` saat proses dimulai. Buat artefak dengan perintah training di atas dan versi scikit-learn yang sama dengan layanan. Restart layanan setelah mengganti file model.
+Dari `apps/ai-service` dengan lingkungan Python aktif, jalankan `python -m uvicorn app.main:app`. Layanan memuat `models/intent_model.joblib` dan ambang dari `models/intent_config.json` saat proses dimulai. Jika ambang gagal dimuat, API menggunakan nilai bawaan 0,60. Restart layanan setelah mengganti artefak.
 
-Buka `http://127.0.0.1:8000/docs` untuk mencoba `POST /classify`. Kirim JSON dengan kolom `text` berisi pesan asli sepanjang 1–500 karakter. Respons memuat `intent` dan `confidence`, yaitu probabilitas dari model untuk label terpilih. `GET /health` memeriksa apakah layanan hidup.
+Buka `http://127.0.0.1:8000/docs` untuk mencoba `POST /classify`. Kirim JSON dengan kolom `text` berisi pesan asli sepanjang 1–500 karakter. Respons memuat `intent`, `confidence`, dan `perlu_konfirmasi`. Nilai `perlu_konfirmasi` adalah `true` saat confidence lebih rendah dari ambang. `GET /health` memeriksa apakah layanan hidup.
 
 Respons galat memuat `error.code` dan `error.message`. `POST /classify` mengembalikan `422 VALIDATION_ERROR` untuk input tidak valid, `503 MODEL_NOT_READY` jika model gagal dimuat, atau `500 INTERNAL_ERROR` jika klasifikasi gagal.
 
 ## Distribusi kelas dan penanganannya
 
-Dataset terbaru berisi 608 pesan latih, 88 validasi, dan 144 uji. Kelas di luar konteks memiliki 176 pesan latih, 28 validasi, dan 48 uji. Masing-masing kelas lain memiliki 144 pesan latih, 20 validasi, dan 32 uji.
+| Label | Latih | Validasi | Uji | Total |
+| :--- | ---: | ---: | ---: | ---: |
+| `pemasukan` | 144 | 20 | 32 | 196 |
+| `pengeluaran` | 144 | 20 | 32 | 196 |
+| `rekap` | 144 | 20 | 32 | 196 |
+| `di_luar_konteks` | 176 | 28 | 48 | 252 |
+| **Total** | **608** | **88** | **144** | **840** |
 
-Eksperimen historis menggunakan 40 pesan latih, 10 pesan validasi, dan 12 pesan uji untuk setiap label, dengan total 248 pesan. Pembagian data eksperimen seimbang dan setiap skenario dikelompokkan berdasarkan `group_id`.
+Porsi `di_luar_konteks` lebih besar untuk mencakup pesan yang menyerupai transaksi warung. Macro F1 memberi setiap kelas bobot yang sama dalam evaluasi.
 
 [Catatan pembagian data](../../data-science/datasets/intent/SPLIT.md).
 
 ## Uji pesan di luar konteks (10 pesan)
-Gunakan SYN-LK-175 sampai SYN-LK-179 dan SYN-LK-186 sampai SYN-LK-190 dari data uji. [Skenario dan hasil yang diharapkan](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi).
+
+Endpoint `/classify` mengembalikan HTTP 200, intent `di_luar_konteks`, dan `perlu_konfirmasi: false` untuk seluruh **10 dari 10** pesan dengan ID `SYN-LK-175` sampai `SYN-LK-179` dan `SYN-LK-186` sampai `SYN-LK-190`. Uji ini mencatat keluaran AI Service. Respons chat dan pemanggilan tool dicatat pada uji integrasi aplikasi. [Skenario dan hasil yang diharapkan](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi).
 
 ## Model sentimen ulasan
-TODO
+
+Klasifikasi sentimen ulasan merupakan fitur tambahan pada Project Plan.
 
 ## Unduh model
-TODO tautan Google Drive
+
+Paket model berisi `intent_model.joblib` dan `intent_config.json` dari satu run training. Untuk menjalankannya, tempatkan keduanya di `apps/ai-service/models` dan gunakan versi dependensi di [requirements.txt](requirements.txt).
+
+Tautan Google Drive untuk pengumpulan diisi setelah paket model dibagikan.
