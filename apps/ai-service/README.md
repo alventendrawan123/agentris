@@ -3,9 +3,10 @@
 Pak Tommy mencatat transaksi warung saat sempat, sehingga sebagian transaksi terlewat ketika warung sibuk. Model mengarahkan pesan chat Agentris ke alur yang sesuai lewat empat label `pemasukan`, `pengeluaran`, `rekap`, dan `di_luar_konteks`.
 
 ## Sumber data dan pustaka
+
 | Item | Sumber | Catatan |
 | :--- | :--- | :--- |
-| Dataset intent | [CSV dan panduan label](../../data-science/datasets/intent/README.md) | 248 pesan sintetis berdasarkan alur penggunaan Agentris |
+| Dataset intent | [CSV dan panduan label](../../data-science/datasets/intent/README.md) | 568 pesan sintetis pada dataset terbaru. Eksperimen historis menggunakan 248 pesan sintetis. |
 | scikit-learn, pandas, joblib | PyPI · [versi di requirements.txt](requirements.txt) | Pelatihan, pembacaan CSV, dan penyimpanan model |
 | FastAPI | PyPI · [versi di requirements.txt](requirements.txt) | REST API |
 
@@ -61,10 +62,15 @@ Buka `http://127.0.0.1:8000/docs` untuk mencoba `POST /classify`. Kirim JSON den
 Respons galat memuat `error.code` dan `error.message`. `POST /classify` mengembalikan `422 VALIDATION_ERROR` untuk input tidak valid, `503 MODEL_NOT_READY` jika model gagal dimuat, atau `500 INTERNAL_ERROR` jika klasifikasi gagal.
 
 ## Distribusi kelas dan penanganannya
-Setiap label memiliki 40 pesan latih, 10 pesan validasi, dan 12 pesan uji. Pembagian ini seimbang dan tiap skenario dikelompokkan berdasarkan `group_id`. [Catatan pembagian data](../../data-science/datasets/intent/SPLIT.md).
+
+Dataset terbaru memiliki 112 pesan latih, 10 pesan validasi, dan 20 pesan uji untuk setiap label, dengan total 568 pesan.
+
+Eksperimen historis menggunakan 40 pesan latih, 10 pesan validasi, dan 12 pesan uji untuk setiap label, dengan total 248 pesan. Pembagian data eksperimen seimbang dan setiap skenario dikelompokkan berdasarkan `group_id`.
+
+[Catatan pembagian data](../../data-science/datasets/intent/SPLIT.md).
 
 ## Uji pesan di luar konteks (10 pesan)
-Gunakan SYN-LK-051 sampai SYN-LK-060 dari data uji. [Skenario dan hasil yang diharapkan](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi).
+Gunakan SYN-LK-175 sampai SYN-LK-179 dan SYN-LK-186 sampai SYN-LK-190 dari data uji. [Skenario dan hasil yang diharapkan](../../data-science/datasets/intent/SPLIT.md#uji-batas-konteks-aplikasi).
 
 ## Model sentimen ulasan
 TODO
