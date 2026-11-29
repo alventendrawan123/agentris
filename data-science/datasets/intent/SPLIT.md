@@ -1,27 +1,27 @@
 # Pembagian data intent
 
-Dataset berisi 568 pesan sintetis dari 324 skenario. Perluasan menambah 288 pesan latih dan menyediakan set uji baru. Keempat label tetap seimbang di setiap split.
+Dataset berisi 840 pesan sintetis dari 516 skenario. Versi ini menambah 160 pesan latih, 48 validasi, dan 64 uji. Kelas di luar konteks mendapat porsi tambahan terbesar karena pesannya bisa menyerupai transaksi atau rekap warung.
 
 | Label | Latih | Validasi | Uji | Total |
 | --- | ---: | ---: | ---: | ---: |
-| `pemasukan` | 112 | 10 | 20 | 142 |
-| `pengeluaran` | 112 | 10 | 20 | 142 |
-| `rekap` | 112 | 10 | 20 | 142 |
-| `di_luar_konteks` | 112 | 10 | 20 | 142 |
-| Total | 448 | 40 | 80 | 568 |
+| `pemasukan` | 144 | 20 | 32 | 196 |
+| `pengeluaran` | 144 | 20 | 32 | 196 |
+| `rekap` | 144 | 20 | 32 | 196 |
+| `di_luar_konteks` | 176 | 28 | 48 | 252 |
+| Total | 608 | 88 | 144 | 840 |
 
 ## Cara menyusun split
 
-Skenario untuk latih, validasi, dan uji ditulis dalam kelompok yang terpisah. Pada split latih dan validasi, setiap skenario punya dua cara menyampaikan kejadian atau permintaan yang sama. Kedua pesan membawa `group_id` yang sama. Split uji memakai satu pesan per skenario, termasuk salah ketik, contoh tanpa nominal, permintaan rekap dengan periode tertentu, dan pesan pribadi yang bentuknya menyerupai transaksi warung.
+Skenario untuk latih, validasi, dan uji ditulis dalam kelompok yang terpisah. Pada split latih, setiap skenario punya dua cara menyampaikan kejadian atau permintaan yang sama dan kedua pesan memakai `group_id` yang sama. Skenario tambahan di validasi dan uji memakai satu pesan per skenario. Contoh tambahan mencakup salah ketik, transaksi tanpa nominal, rekap warung, dan pesan yang menyerupai transaksi dari luar usaha.
 
 Jika ada variasi baru dari suatu skenario, masukkan ke split skenario asal. Untuk menambah data uji, buat skenario baru dan tentukan kelompoknya sebelum menulis variasi. Jangan mengacak seluruh baris lalu membaginya lagi karena dua versi pesan bisa terpisah ke latih dan uji.
 
-Validasi tetap memakai 40 pesan yang sama, yaitu 10 per label. Dengan acuan yang tetap, AE bisa membandingkan pilihan konfigurasi setelah data latih diperluas. Set uji baru dipisahkan untuk evaluasi akhir setelah konfigurasi dipilih.
+Validasi lama tetap tercakup di antara 88 pesan validasi. Set uji memuat 80 pesan dari versi sebelumnya dan 64 pesan tambahan. Untuk melihat hasil pada skenario tambahan secara terpisah, ambil baris uji dengan `group_id` yang memuat `_v3_`. Gunakan set uji yang sama jika membandingkan dua konfigurasi.
 
 ## Pemeriksaan sebelum serah terima
 
-- Ketiga berkas mempunyai header yang sama. Semua label valid, ID unik, dan panjang pesan masuk dalam batas skema API AE.
-- Seluruh `group_id` konsisten dengan satu label dan satu split. Pemeriksaan menggunakan `normalize_text` dari branch AE menghasilkan 568 teks unik yang tetap berisi karakter setelah normalisasi.
+- Ketiga berkas mempunyai header yang sama. Semua label valid, ID unik, dan panjang pesan masuk dalam batas skema API AE. Porsi kelas di luar konteks tercatat pada tabel agar hasil per kelas bisa dibaca bersama macro F1.
+- Seluruh `group_id` konsisten dengan satu label dan satu split. Pemeriksaan menggunakan `normalize_text` dari branch AE menghasilkan 840 teks unik yang tetap berisi karakter setelah normalisasi.
 - Pemeriksaan kemiripan pada teks hasil normalisasi membantu mencari salinan dekat antarsplit. Varian baru yang memakai skenario sama tetap mengikuti split skenario asal.
 - Label ditinjau berdasarkan tujuan pesan. Data uji mencakup kasus pembanding, seperti pertanyaan tentang pengeluaran yang tetap masuk rekap dan permintaan mencatat gaji pribadi yang berada di luar konteks. Contoh latih tambahan juga mencakup saldo warung yang bertambah setelah pesanan dibayar.
 
