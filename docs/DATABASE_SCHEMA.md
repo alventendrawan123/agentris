@@ -1,0 +1,514 @@
+# Skema & Standar Database — Agentris
+
+Dokumen ini berisi rancangan awal skema database **PostgreSQL** untuk **Agentris** (`apps/server`), disusun sebagai acuan pengembangan berdasarkan:
+1. Fitur Frontend (`apps/client`: `Catatan`, `Riwayat`, `Dashboard`, `Ulasan`, serta Login/Register).
+2. Rancangan API di [docs/API_CONTRACT.md](API_CONTRACT.md).
+3. Dataset hasil pembersihan tim Data Science di `data-science/datasets/` (`referensi_menu.csv`, `penjualan_sintetis_clean.csv`, dan `pengeluaran_sintetis_clean.csv`).
+
+> **Catatan santai untuk tim:** Skema tabel di sini dibuat dulu sebagai pegangan awal dari sisi BE/FE biar struktur datanya kebayang jelas. Masih sangat terbuka buat perubahan—kalau dari teman-teman **AE** atau **DS** ada kolom yang kurang, butuh penyesuaian buat model/analisis, atau mau revisi nama/relasi tabelnya, langsung bilang atau edit bareng aja ya.
+
+---
+
+## 1. Standar & Konvensi Database
+
+- **DBMS:** PostgreSQL 15+ (diakses lewat library `pg` pada `apps/server`).
+- **Penamaan Tabel & Kolom:** `snake_case` huruf kecil di PostgreSQL (mis. `nama_menu`, `total_transaksi`, `created_at`), lalu dipetakan ke `camelCase` pada response JSON di layer service/controller sesuai [docs/API_CONTRACT.md](API_CONTRACT.md).
+- **Nominal Uang (Rupiah):** `INTEGER` (bukan `FLOAT`/`DOUBLE`) dengan constraint `CHECK (>= 0)` karena seluruh transaksi Rupiah tidak memakai desimal dan harus presisi.
+- **Tanggal vs Timestamp:**
+  - `tanggal` memakai tipe **`DATE`** (`YYYY-MM-DD`) untuk tanggal transaksi (mendukung *backdate* dari `DateInput`).
+  - `created_at` / `updated_at` memakai **`TIMESTAMPTZ DEFAULT NOW()`** untuk mencatat waktu asli pencatatan di sistem.
+- **Integritas Data Historis (Snapshot):** Tabel `penjualan_detail` menyimpan snapshot `nama_menu` dan `harga_satuan` saat transaksi terjadi, sehingga perubahan harga di tabel `menus` di masa depan tidak merusak laporan historis.
+- **Pemisahan Sumber Data:** Kolom `sumber_data` (`'aplikasi'`, `'chat'`, `'sintetis'`, `'primer'`) memungkinkan data *seed* dari tim Data Science hidup berdampingan dengan data transaksi nyata tanpa tercampur saat evaluasi.
+- **Keamanan Kredensial:** Password disimpan dalam bentuk hash `bcrypt` (`password_hash`), dan `refresh_tokens` menyimpan hash token (`token_hash`), bukan teks mentah.
+
+---
+
+## 2. Daftar Tabel & Kegunaannya
+
+### Tabel Inti *(Wajib Tahap 1 — Mengacu pada UI & API Saat Ini)*
+
+| No | Nama Tabel | Kegunaan Utama | Endpoint & Halaman Terkait |
+| :---: | :--- | :--- | :--- |
+| 1 | `users` | Menyimpan akun pengguna (`owner` / `staff`) untuk autentikasi & otorisasi. | `/api/auth/register`, `/api/auth/login`, `/api/auth/me` |
+| 2 | `refresh_tokens` | Menyimpan sesi refresh token untuk rotasi token & logout aman. | `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout` |
+| 3 | `menus` | Katalog daftar menu warung (harga, kategori, status aktif, URL gambar). | `GET /api/menus` (`Catatan` → `MenuItems`, `Search`) |
+| 4 | `penjualan` | Header nota pemasukan (1 baris = 1 nota transaksi). | `POST /api/penjualan`, `GET /api/riwayat`, `GET /api/rekap` (`PB-01`, `PB-04`) |
+| 5 | `penjualan_detail` | Rincian menu di dalam setiap nota penjualan. | `POST /api/penjualan`, `GET /api/riwayat`, `GET /api/rekap` (`PB-05` Top Terlaris) |
+| 6 | `pengeluaran` | Catatan item pengeluaran/belanja operasional warung (mendukung multi-item per input via `batch_id`). | `POST /api/pengeluaran`, `GET /api/riwayat`, `GET /api/rekap` (`PB-02`, `PB-03`) |
+
+### Tabel Saran Tambahan *(Tahap 2 — Fitur AI Chat & Halaman Ulasan)*
+
+| No | Nama Tabel | Kegunaan Utama | Endpoint & Halaman Terkait |
+| :---: | :--- | :--- | :--- |
+| 7 | `chat_logs` | Log percakapan chat, hasil klasifikasi intent AI, confidence, dan status konfirmasi. | `POST /api/chat`, `POST /api/chat/confirm` |
+| 8 | `ulasan` | Menyimpan ulasan pelanggan warung beserta hasil analisis sentimen dari AI Service. | Halaman `Ulasan` (`/ulasan`), AI `POST /sentiment` |
+
+---
+
+## 3. Diagram Relasi Antar Tabel (ERD)
+
+```mermaid
+erDiagram
+    users ||--o{ refresh_tokens : "memiliki"
+    users ||--o{ penjualan : "mencatat"
+    users ||--o{ pengeluaran : "mencatat"
+    users ||--o{ chat_logs : "mengirim"
+    penjualan ||--|{ penjualan_detail : "berisi"
+    menus ||--o{ penjualan_detail : "direferensikan"
+
+    users {
+        varchar id PK
+        varchar nama
+        varchar email UK
+        text password_hash
+        varchar role
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    refresh_tokens {
+        bigserial id PK
+        varchar user_id FK
+        text token_hash UK
+        timestamptz expires_at
+        timestamptz revoked_at
+        timestamptz created_at
+    }
+
+    menus {
+        varchar id_menu PK
+        varchar kategori
+        varchar nama_menu UK
+        integer harga
+        text gambar_url
+        boolean aktif
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    penjualan {
+        varchar id_transaksi PK
+        varchar user_id FK
+        date tanggal
+        varchar nama_pembeli
+        integer total_transaksi
+        varchar sumber_data
+        timestamptz created_at
+    }
+
+    penjualan_detail {
+        varchar id_detail PK
+        varchar id_transaksi FK
+        varchar id_menu FK
+        varchar nama_menu
+        integer jumlah
+        integer harga_satuan
+        integer subtotal
+    }
+
+    pengeluaran {
+        varchar no_pengeluaran PK
+        varchar batch_id
+        varchar user_id FK
+        date tanggal
+        varchar nama_item
+        text keterangan
+        integer total
+        varchar sumber_data
+        timestamptz created_at
+    }
+
+    chat_logs {
+        bigserial id PK
+        varchar user_id FK
+        text pesan_user
+        varchar intent
+        real confidence
+        boolean perlu_konfirmasi
+        varchar status_konfirmasi
+        text balasan_ai
+        varchar ref_transaksi_id
+        timestamptz created_at
+    }
+
+    ulasan {
+        varchar id_ulasan PK
+        varchar sumber
+        varchar nama_pelanggan
+        smallint rating
+        text isi_ulasan
+        varchar sentimen
+        real confidence
+        date tanggal_ulasan
+        timestamptz created_at
+    }
+```
+
+### Ringkasan Relasi & Aturan Penghapusan (`ON DELETE`)
+1. `users (1) ──< (N) refresh_tokens` (`ON DELETE CASCADE`): Jika akun dihapus, seluruh sesi token miliknya ikut terhapus.
+2. `users (1) ──< (N) penjualan` (`ON DELETE SET NULL`): `user_id` bersifat *nullable* agar data historis/seed CSV tetap valid dan riwayat nota tidak hilang bila akun pegawai dihapus.
+3. `users (1) ──< (N) pengeluaran` (`ON DELETE SET NULL`): Sama seperti `penjualan`, menjaga histori keuangan tetap utuh.
+4. `penjualan (1) ──< (1..N) penjualan_detail` (`ON DELETE CASCADE`): Satu nota wajib memiliki minimal 1 item detail; menghapus nota otomatis menghapus seluruh item rinciannya.
+5. `menus (1) ──< (N) penjualan_detail` (`ON DELETE SET NULL`): Menghapus/menonaktifkan menu tidak merusak nota lama karena `nama_menu` dan `harga_satuan` sudah di-snapshot di `penjualan_detail`. *(Disarankan menonaktifkan menu dengan `aktif = FALSE` daripada `DELETE`.)*
+6. `users (1) ──< (N) chat_logs` (`ON DELETE CASCADE`): Mengikat riwayat chat ke pengguna yang sedang login.
+
+---
+
+## 4. Detail Struktur Setiap Tabel
+
+### 4.1 `users`
+Menyimpan kredensial dan role pengguna untuk autentikasi (`register`/`login`) dan otorisasi (`owner`/`staff`).
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `VARCHAR(20)` | `PRIMARY KEY` | ID pengguna (mis. `USR-001` atau UUID). |
+| `nama` | `VARCHAR(100)` | `NOT NULL` | Nama lengkap pengguna (mis. `Pak Tommy`). |
+| `email` | `VARCHAR(150)` | `NOT NULL, UNIQUE` | Disimpan huruf kecil (*lowercase*), dipakai saat login. |
+| `password_hash` | `TEXT` | `NOT NULL` | Hash password menggunakan `bcrypt`. |
+| `role` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'owner'` | Nilai valid: `'owner'`, `'staff'`. |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu registrasi akun. |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu perubahan profil/password terakhir. |
+
+---
+
+### 4.2 `refresh_tokens`
+Mengelola sesi login jangka panjang (`7d`) agar `POST /api/auth/refresh` dan `POST /api/auth/logout` dapat memverifikasi dan mencabut token secara aman.
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `BIGSERIAL` | `PRIMARY KEY` | ID baris auto-increment. |
+| `user_id` | `VARCHAR(20)` | `NOT NULL, FK -> users(id)` | Pemilik sesi token (`ON DELETE CASCADE`). |
+| `token_hash` | `TEXT` | `NOT NULL, UNIQUE` | Hash SHA-256 dari refresh token. |
+| `expires_at` | `TIMESTAMPTZ` | `NOT NULL` | Waktu kedaluwarsa token. |
+| `revoked_at` | `TIMESTAMPTZ` | `NULL` | Diisi timestamp saat user melakukan logout. |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu token diterbitkan. |
+
+---
+
+### 4.3 `menus`
+Menyimpan daftar menu warung. Data awal diisi dari [referensi_menu.csv](../data-science/datasets/reference/referensi_menu.csv) (23 menu: `M001`–`M023`).
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id_menu` | `VARCHAR(10)` | `PRIMARY KEY` | Kode menu (`M001`–`M023`). |
+| `kategori` | `VARCHAR(50)` | `NOT NULL` | Kategori (`Soto`, `Penyetan`, `Nasi Goreng`, `Minuman`, `Donat`). |
+| `nama_menu` | `VARCHAR(100)` | `NOT NULL, UNIQUE` | Nama menu (dipetakan ke `name` pada `Menu.jsx`). |
+| `harga` | `INTEGER` | `NOT NULL, CHECK (harga >= 0)` | Harga satuan dalam Rupiah (dipetakan ke `price`). |
+| `gambar_url` | `TEXT` | `NULL` | URL foto menu (opsional; jika semua `NULL`, `Menu.jsx` tampil tanpa kolom gambar). |
+| `aktif` | `BOOLEAN` | `NOT NULL, DEFAULT TRUE` | Soft-disable menu tanpa menghapus histori penjualan. |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu menu ditambahkan. |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu pembaruan harga/info menu. |
+
+---
+
+### 4.4 `penjualan`
+Header nota pemasukan (1 baris = 1 kali transaksi / 1 nota dari `Basket.jsx` atau `penjualan_sintetis_clean.csv`). Dipakai untuk menghitung **PB-01 (pemasukan)** dan **PB-04 (hari dengan transaksi terbanyak)**.
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id_transaksi` | `VARCHAR(20)` | `PRIMARY KEY` | Nomor nota unik (contoh: `PJ-00001`). |
+| `user_id` | `VARCHAR(20)` | `NULL, FK -> users(id)` | Pencatat transaksi (`NULL` untuk data seed historis). |
+| `tanggal` | `DATE` | `NOT NULL` | Tanggal transaksi (`DateInput` di halaman `Catatan`). |
+| `nama_pembeli` | `VARCHAR(100)` | `NOT NULL, DEFAULT 'Umum'` | Nama/kanal pembeli (`Umum`, `GoFood`, `ShopeeFood`, dll.). |
+| `total_transaksi` | `INTEGER` | `NOT NULL, CHECK (total_transaksi >= 0)` | Total seluruh `subtotal` pada nota ini. |
+| `sumber_data` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'aplikasi'` | `'aplikasi'`, `'chat'`, `'sintetis'`, atau `'primer'`. |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu nota masuk ke database. |
+
+---
+
+### 4.5 `penjualan_detail`
+Detail item menu yang terjual dalam satu nota. Dipakai untuk **PB-05 (menu terlaris berdasarkan unit terjual)**, panel **Top 10 Terlaris**, dan daftar baris di `TransaksiList`.
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id_detail` | `VARCHAR(30)` | `PRIMARY KEY` | ID baris detail unik (contoh: `PJ-00001-01`). |
+| `id_transaksi` | `VARCHAR(20)` | `NOT NULL, FK -> penjualan(id_transaksi)` | Referensi nota induk (`ON DELETE CASCADE`). |
+| `id_menu` | `VARCHAR(10)` | `NULL, FK -> menus(id_menu)` | Referensi ke `menus` (`ON DELETE SET NULL`). |
+| `nama_menu` | `VARCHAR(100)` | `NOT NULL` | Snapshot nama menu saat transaksi (dari `jenis_makanan` pada CSV). |
+| `jumlah` | `INTEGER` | `NOT NULL, CHECK (jumlah > 0)` | Jumlah porsi terjual. |
+| `harga_satuan` | `INTEGER` | `NOT NULL, CHECK (harga_satuan >= 0)` | Snapshot harga satuan saat transaksi. |
+| `subtotal` | `INTEGER` | `NOT NULL, CHECK (subtotal = jumlah * harga_satuan)` | Subtotal baris item. |
+
+---
+
+### 4.6 `pengeluaran`
+Catatan pengeluaran warung. Dirancang **1 baris per item pengeluaran** dengan kolom opsional `batch_id` dan `keterangan`:
+- **Alasan desain:** Langsung cocok 1-ke-1 dengan [pengeluaran_sintetis_clean.csv](../data-science/datasets/processed/pengeluaran_sintetis_clean.csv), mempermudah agregasi `SUM(total)` & `UNION ALL` di `GET /api/riwayat`, **sekaligus** mendukung input multi-item dari `ExpenseForm.jsx` (seluruh item dalam 1 kali klik *Konfirmasi Pengeluaran* diberi `batch_id` dan `keterangan` yang sama).
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `no_pengeluaran` | `VARCHAR(20)` | `PRIMARY KEY` | Nomor pengeluaran unik (contoh: `PG-00001`). |
+| `batch_id` | `VARCHAR(36)` | `NULL` | ID pengelompokan jika beberapa item diinput sekaligus dari 1 form. |
+| `user_id` | `VARCHAR(20)` | `NULL, FK -> users(id)` | Pencatat pengeluaran (`NULL` untuk data seed historis). |
+| `tanggal` | `DATE` | `NOT NULL` | Tanggal belanja/biaya (`DateInput`). |
+| `nama_item` | `VARCHAR(150)` | `NOT NULL` | Nama item yang dibeli (mis. `Ayam 2 kilo`, `Bumbu racik`; dari kolom `keterangan` CSV). |
+| `keterangan` | `TEXT` | `NULL` | Catatan belanja opsional (mis. `Belanja pasar pagi`). |
+| `total` | `INTEGER` | `NOT NULL, CHECK (total > 0)` | Nominal pengeluaran item dalam Rupiah. |
+| `sumber_data` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'aplikasi'` | `'aplikasi'`, `'chat'`, `'sintetis'`, atau `'primer'`. |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu data masuk ke database. |
+
+---
+
+### 4.7 `chat_logs` *(Saran — Fitur AI Chat)*
+Menyimpan riwayat interaksi chat pengguna dengan Agentris untuk menampilkan histori chat dan mengevaluasi akurasi model AI pada pesan nyata.
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id` | `BIGSERIAL` | `PRIMARY KEY` | ID pesan chat. |
+| `user_id` | `VARCHAR(20)` | `NOT NULL, FK -> users(id)` | Pengguna pengirim pesan (`ON DELETE CASCADE`). |
+| `pesan_user` | `TEXT` | `NOT NULL` | Teks asli pesan (1–500 karakter). |
+| `intent` | `VARCHAR(30)` | `NOT NULL` | `pemasukan`, `pengeluaran`, `rekap`, `di_luar_konteks`. |
+| `confidence` | `REAL` | `NOT NULL, CHECK (confidence >= 0 AND confidence <= 1)` | Skor keyakinan dari AI Service. |
+| `perlu_konfirmasi` | `BOOLEAN` | `NOT NULL, DEFAULT FALSE` | `TRUE` jika confidence < ambang (`0.65`). |
+| `status_konfirmasi` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'auto'` | `'auto'`, `'pending'`, `'confirmed'`, `'cancelled'`. |
+| `balasan_ai` | `TEXT` | `NOT NULL` | Teks balasan yang dikirim kembali ke pengguna. |
+| `ref_transaksi_id` | `VARCHAR(36)` | `NULL` | Mengacu ke `id_transaksi` atau `batch_id` jika menghasilkan catatan transaksi. |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu percakapan. |
+
+---
+
+### 4.8 `ulasan` *(Saran — Halaman Ulasan & Sentimen AI)*
+Menyimpan ulasan pelanggan untuk halaman `Ulasan` (`/ulasan`) beserta hasil klasifikasi sentimen dari `POST /sentiment`.
+
+| Kolom | Tipe | Constraint | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `id_ulasan` | `VARCHAR(20)` | `PRIMARY KEY` | ID ulasan (mis. `REV-001`). |
+| `sumber` | `VARCHAR(30)` | `NOT NULL, DEFAULT 'manual'` | `'google_maps'`, `'gofood'`, `'shopeefood'`, `'manual'`. |
+| `nama_pelanggan` | `VARCHAR(100)` | `NULL` | Nama pemberi ulasan (opsional / anonim). |
+| `rating` | `SMALLINT` | `NULL, CHECK (rating BETWEEN 1 AND 5)` | Rating bintang 1–5 jika tersedia. |
+| `isi_ulasan` | `TEXT` | `NOT NULL` | Teks ulasan pelanggan. |
+| `sentimen` | `VARCHAR(20)` | `NULL` | Hasil AI: `'positif'`, `'netral'`, `'negatif'`. |
+| `confidence` | `REAL` | `NULL, CHECK (confidence >= 0 AND confidence <= 1)` | Skor keyakinan model sentimen. |
+| `tanggal_ulasan` | `DATE` | `NOT NULL` | Tanggal ulasan ditulis. |
+| `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu data masuk ke database. |
+
+---
+
+## 5. Script DDL Lengkap (PostgreSQL)
+
+Script berikut siap dijalankan langsung pada database PostgreSQL untuk membuat seluruh tabel, constraint, dan index:
+
+```sql
+-- =========================================================
+-- AGENTRIS — PostgreSQL Database Schema
+-- =========================================================
+
+-- 1. Tabel Users (Autentikasi & Otorisasi)
+CREATE TABLE users (
+  id            VARCHAR(20) PRIMARY KEY,
+  nama          VARCHAR(100) NOT NULL,
+  email         VARCHAR(150) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role          VARCHAR(20) NOT NULL DEFAULT 'owner'
+                CHECK (role IN ('owner', 'staff')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 2. Tabel Refresh Tokens (Sesi & Logout)
+CREATE TABLE refresh_tokens (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens (user_id);
+
+-- 3. Tabel Menus (Katalog Menu Warung)
+CREATE TABLE menus (
+  id_menu    VARCHAR(10) PRIMARY KEY,
+  kategori   VARCHAR(50) NOT NULL,
+  nama_menu  VARCHAR(100) NOT NULL UNIQUE,
+  harga      INTEGER NOT NULL CHECK (harga >= 0),
+  gambar_url TEXT,
+  aktif      BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_menus_kategori ON menus (kategori);
+CREATE INDEX idx_menus_aktif ON menus (aktif);
+
+-- 4. Tabel Penjualan (Header Nota Pemasukan)
+CREATE TABLE penjualan (
+  id_transaksi    VARCHAR(20) PRIMARY KEY,
+  user_id         VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  tanggal         DATE NOT NULL,
+  nama_pembeli    VARCHAR(100) NOT NULL DEFAULT 'Umum',
+  total_transaksi INTEGER NOT NULL CHECK (total_transaksi >= 0),
+  sumber_data     VARCHAR(20) NOT NULL DEFAULT 'aplikasi'
+                  CHECK (sumber_data IN ('aplikasi', 'chat', 'sintetis', 'primer')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_penjualan_tanggal ON penjualan (tanggal);
+CREATE INDEX idx_penjualan_sumber_data ON penjualan (sumber_data);
+
+-- 5. Tabel Penjualan Detail (Rincian Item per Nota)
+CREATE TABLE penjualan_detail (
+  id_detail    VARCHAR(30) PRIMARY KEY,
+  id_transaksi VARCHAR(20) NOT NULL REFERENCES penjualan(id_transaksi) ON DELETE CASCADE,
+  id_menu      VARCHAR(10) REFERENCES menus(id_menu) ON DELETE SET NULL,
+  nama_menu    VARCHAR(100) NOT NULL,
+  jumlah       INTEGER NOT NULL CHECK (jumlah > 0),
+  harga_satuan INTEGER NOT NULL CHECK (harga_satuan >= 0),
+  subtotal     INTEGER NOT NULL CHECK (subtotal = jumlah * harga_satuan)
+);
+
+CREATE INDEX idx_penjualan_detail_transaksi ON penjualan_detail (id_transaksi);
+CREATE INDEX idx_penjualan_detail_menu ON penjualan_detail (id_menu);
+
+-- 6. Tabel Pengeluaran (Catatan Belanja & Biaya Operasional)
+CREATE TABLE pengeluaran (
+  no_pengeluaran VARCHAR(20) PRIMARY KEY,
+  batch_id       VARCHAR(36),
+  user_id        VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
+  tanggal        DATE NOT NULL,
+  nama_item      VARCHAR(150) NOT NULL,
+  keterangan     TEXT,
+  total          INTEGER NOT NULL CHECK (total > 0),
+  sumber_data    VARCHAR(20) NOT NULL DEFAULT 'aplikasi'
+                 CHECK (sumber_data IN ('aplikasi', 'chat', 'sintetis', 'primer')),
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_pengeluaran_tanggal ON pengeluaran (tanggal);
+CREATE INDEX idx_pengeluaran_batch_id ON pengeluaran (batch_id);
+CREATE INDEX idx_pengeluaran_sumber_data ON pengeluaran (sumber_data);
+
+-- 7. Tabel Chat Logs (Saran — Riwayat & Audit AI Chat)
+CREATE TABLE chat_logs (
+  id                BIGSERIAL PRIMARY KEY,
+  user_id           VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  pesan_user        TEXT NOT NULL,
+  intent            VARCHAR(30) NOT NULL
+                    CHECK (intent IN ('pemasukan', 'pengeluaran', 'rekap', 'di_luar_konteks')),
+  confidence        REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
+  perlu_konfirmasi  BOOLEAN NOT NULL DEFAULT FALSE,
+  status_konfirmasi VARCHAR(20) NOT NULL DEFAULT 'auto'
+                    CHECK (status_konfirmasi IN ('auto', 'pending', 'confirmed', 'cancelled')),
+  balasan_ai        TEXT NOT NULL,
+  ref_transaksi_id  VARCHAR(36),
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_chat_logs_user_created ON chat_logs (user_id, created_at DESC);
+
+-- 8. Tabel Ulasan (Saran — Halaman Ulasan & Sentimen AI)
+CREATE TABLE ulasan (
+  id_ulasan      VARCHAR(20) PRIMARY KEY,
+  sumber         VARCHAR(30) NOT NULL DEFAULT 'manual',
+  nama_pelanggan VARCHAR(100),
+  rating         SMALLINT CHECK (rating BETWEEN 1 AND 5),
+  isi_ulasan     TEXT NOT NULL,
+  sentimen       VARCHAR(20) CHECK (sentimen IN ('positif', 'netral', 'negatif')),
+  confidence     REAL CHECK (confidence >= 0 AND confidence <= 1),
+  tanggal_ulasan DATE NOT NULL,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_ulasan_tanggal ON ulasan (tanggal_ulasan DESC);
+CREATE INDEX idx_ulasan_sentimen ON ulasan (sentimen);
+```
+
+---
+
+## 6. Pemetaan Seed Data dari `data-science/datasets/`
+
+Saat melakukan *seeding* awal ke PostgreSQL, berikut pemetaan kolom dari file CSV bersih tim Data Science:
+
+| File CSV Sumber | Tabel Tujuan | Pemetaan Kolom |
+| :--- | :--- | :--- |
+| `datasets/reference/referensi_menu.csv` | `menus` | `id_menu` → `id_menu`, `kategori` → `kategori`, `nama_menu` → `nama_menu`, `harga` → `harga` |
+| `datasets/processed/penjualan_sintetis_clean.csv` | `penjualan` *(group by `id_transaksi`)* | `id_transaksi` → `id_transaksi`, `tanggal` → `tanggal`, `nama_pembeli` → `nama_pembeli`, `total_transaksi` → `total_transaksi`, `sumber_data` → `sumber_data` |
+| `datasets/processed/penjualan_sintetis_clean.csv` | `penjualan_detail` *(tiap baris)* | `id_detail` → `id_detail`, `id_transaksi` → `id_transaksi`, lookup `jenis_makanan` → `id_menu` & `nama_menu`, `jumlah` → `jumlah`, `harga_satuan` → `harga_satuan`, `subtotal` → `subtotal` |
+| `datasets/processed/pengeluaran_sintetis_clean.csv` | `pengeluaran` | `no` → `no_pengeluaran`, `tanggal` → `tanggal`, `keterangan` → `nama_item`, `total` → `total`, `sumber_data` → `sumber_data` |
+
+> **Urutan Seed Wajib:** `menus` → `penjualan` → `penjualan_detail` → `pengeluaran` (agar foreign key `id_menu` dan `id_transaksi` terpenuhi).
+
+---
+
+## 7. Contoh Query Kunci (Menjawab `GET /api/riwayat` & `PB-01`–`PB-05`)
+
+### Balance Pemasukan, Pengeluaran & Selisih (`PB-01`, `PB-02`, `PB-03`)
+```sql
+SELECT
+  COALESCE((SELECT SUM(total_transaksi) FROM penjualan WHERE tanggal BETWEEN $1 AND $2), 0) AS pemasukan,
+  COALESCE((SELECT SUM(total) FROM pengeluaran WHERE tanggal BETWEEN $1 AND $2), 0) AS pengeluaran;
+```
+
+### Hari dengan Transaksi Tertinggi (`PB-04`)
+```sql
+WITH harian AS (
+  SELECT tanggal, COUNT(*) AS jumlah_nota
+  FROM penjualan
+  WHERE tanggal BETWEEN $1 AND $2
+  GROUP BY tanggal
+)
+SELECT tanggal, jumlah_nota
+FROM harian
+WHERE jumlah_nota = (SELECT MAX(jumlah_nota) FROM harian)
+ORDER BY tanggal;
+```
+
+### Top 10 Menu Terlaris (`PB-05` & Komponen `Terlaris.jsx`)
+```sql
+SELECT
+  d.id_menu AS "menuId",
+  d.nama_menu AS "name",
+  SUM(d.jumlah)::INT AS "sold",
+  SUM(d.subtotal)::INT AS "revenue"
+FROM penjualan_detail d
+JOIN penjualan p ON p.id_transaksi = d.id_transaksi
+WHERE p.tanggal BETWEEN $1 AND $2
+GROUP BY d.id_menu, d.nama_menu
+ORDER BY "sold" DESC, "revenue" DESC
+LIMIT 10;
+```
+
+### Daftar Riwayat Gabungan (`TransaksiList.jsx` / `GET /api/riwayat`)
+```sql
+SELECT * FROM (
+  SELECT
+    d.id_detail AS id,
+    p.id_transaksi AS "transaksiId",
+    p.tanggal,
+    d.nama_menu AS "namaItem",
+    d.jumlah,
+    d.subtotal AS "totalHarga",
+    'pemasukan' AS tipe,
+    NULL::TEXT AS keterangan,
+    p.created_at
+  FROM penjualan_detail d
+  JOIN penjualan p ON p.id_transaksi = d.id_transaksi
+  WHERE p.tanggal BETWEEN $1 AND $2
+
+  UNION ALL
+
+  SELECT
+    g.no_pengeluaran AS id,
+    g.no_pengeluaran AS "transaksiId",
+    g.tanggal,
+    g.nama_item AS "namaItem",
+    1 AS jumlah,
+    g.total AS "totalHarga",
+    'pengeluaran' AS tipe,
+    g.keterangan,
+    g.created_at
+  FROM pengeluaran g
+  WHERE g.tanggal BETWEEN $1 AND $2
+) riwayat
+ORDER BY tanggal DESC, created_at DESC
+LIMIT $3 OFFSET $4;
+```
+
+---
+
+## 8. Rekomendasi Tambahan Saat Implementasi di `apps/server`
+
+1. **Gunakan SQL Transaction (`BEGIN` / `COMMIT` / `ROLLBACK`)** saat menyimpan `POST /api/penjualan` (insert `penjualan` + multi-row `penjualan_detail`) dan `POST /api/pengeluaran` (multi-row item), agar tidak terjadi data setengah tersimpan jika terjadi error di tengah jalan.
+2. **Generate ID berurutan dengan PostgreSQL `SEQUENCE`** (mis. `CREATE SEQUENCE seq_penjualan START 1149;` → `'PJ-' || LPAD(nextval('seq_penjualan')::TEXT, 5, '0')`) agar aman dari bentrok (*race condition*) saat ada dua request bersamaan.
+3. **Pisahkan file migrasi & seed** di `apps/server/db/schema.sql` dan `apps/server/db/seed.js` agar setiap anggota tim mudah menyiapkan database lokal yang identik.
