@@ -13,7 +13,7 @@ function TransaksiList({ items = [] }) {
 
   return (
     <div>
-      <div className="hidden grid-cols-[120px_1fr_90px_140px] gap-3 border-b border-[#E9E6E1] pb-2.5 text-sm font-semibold uppercase tracking-wide text-[#5B524B] sm:grid">
+      <div className="sticky top-0 z-10 hidden grid-cols-[140px_1fr_110px_170px] gap-4 border-b border-[#E9E6E1] bg-white px-2 py-3 text-sm font-semibold uppercase tracking-wide text-[#5B524B] sm:grid">
         <span>Tanggal</span>
         <span>Nama Item</span>
         <span className="text-center">Jumlah</span>

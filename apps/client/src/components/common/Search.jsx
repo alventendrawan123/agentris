@@ -1,5 +1,5 @@
 import { Search as SearchIcon, X } from 'lucide-react'
-import { handleInputChange } from '../utils/handleInputChange'
+import { handleInputChange } from '@/utils/handleInputChange'
 
 function Search({ value = '', onChange, placeholder = 'Cari menu...' }) {
   return (

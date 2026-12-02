@@ -1,6 +1,6 @@
 import { ShoppingBag } from 'lucide-react'
+import { formatRupiah } from '@/utils/formatRupiah'
 import MenuBasket from './MenuBasket'
-import { formatRupiah } from '../utils/formatRupiah'
 
 function Basket({
   items = [],

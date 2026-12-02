@@ -1,4 +1,4 @@
-import { formatRupiah } from '../utils/formatRupiah'
+import { formatRupiah } from '@/utils/formatRupiah'
 
 function TransaksiItem({
   tanggal,
@@ -10,7 +10,7 @@ function TransaksiItem({
   const isIncome = tipe === 'pemasukan'
 
   return (
-    <li className="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[120px_1fr_90px_140px] sm:items-center sm:gap-3">
+    <li className="grid grid-cols-1 gap-2 px-2 py-4 sm:grid-cols-[140px_1fr_110px_170px] sm:items-center sm:gap-4">
       <span className="text-sm font-medium text-[#5B524B]">{tanggal}</span>
 
       <div className="flex min-w-0 items-center gap-2">

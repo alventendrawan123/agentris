@@ -1,0 +1,83 @@
+import { useExpenseForm } from '@/hooks/useExpenseForm'
+import ExpenseFormFooter from './ExpenseFormFooter'
+import ExpenseFormHeader from './ExpenseFormHeader'
+import ExpenseItemRow from './ExpenseItemRow'
+
+function ExpenseForm({ onSubmit }) {
+  const {
+    tanggal,
+    setTanggal,
+    keterangan,
+    setKeterangan,
+    rows,
+    filledItemCount,
+    totalBelanja,
+    hasAnyItemInput,
+    addRow,
+    updateRow,
+    removeRow,
+    selectQuickItem,
+    clearItems,
+    resetForm,
+    validateAndBuildPayload,
+  } = useExpenseForm()
+
+  const handleFormSubmit = (event) => {
+    event.preventDefault()
+
+    const result = validateAndBuildPayload()
+    onSubmit?.(result)
+
+    if (result.ok) {
+      resetForm()
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleFormSubmit}
+      className="flex h-full flex-col rounded-2xl border border-[#E9E6E1] bg-white p-5 shadow-xs sm:p-6"
+    >
+      <ExpenseFormHeader
+        tanggal={tanggal}
+        onTanggalChange={setTanggal}
+        keterangan={keterangan}
+        onKeteranganChange={setKeterangan}
+        hasAnyItemInput={hasAnyItemInput}
+        onClearItems={clearItems}
+        onAddRow={addRow}
+        onSelectQuickItem={selectQuickItem}
+      />
+
+      <div className="flex-1 min-h-0 overflow-y-auto py-4 pr-1">
+        <div className="mb-2.5 hidden grid-cols-[1fr_240px_44px] gap-3 px-1 text-sm font-semibold uppercase tracking-wide text-[#5B524B] sm:grid">
+          <span>Item</span>
+          <span>Harga</span>
+          <span className="sr-only">Aksi</span>
+        </div>
+
+        <div className="space-y-3">
+          {rows.map((row, index) => (
+            <ExpenseItemRow
+              key={row.id}
+              index={index}
+              item={row.item}
+              harga={row.harga}
+              canRemove={rows.length > 1}
+              onItemChange={(value) => updateRow(row.id, 'item', value)}
+              onHargaChange={(value) => updateRow(row.id, 'harga', value)}
+              onRemove={() => removeRow(row.id)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <ExpenseFormFooter
+        filledItemCount={filledItemCount}
+        totalBelanja={totalBelanja}
+      />
+    </form>
+  )
+}
+
+export default ExpenseForm

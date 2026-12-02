@@ -1,4 +1,4 @@
-import { handleInputChange } from '../utils/handleInputChange'
+import { handleInputChange } from '@/utils/handleInputChange'
 
 function DateInput({
   id = 'transaction-date',

@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import { handleInputChange } from '../utils/handleInputChange'
+import { handleInputChange } from '@/utils/handleInputChange'
 
 function ExpenseItemRow({
   index,

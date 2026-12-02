@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import PillBar from './PillBar'
+import PillBar from '@/components/common/PillBar'
 
 const NAV_ITEMS = [
   { label: 'Dasbor', to: '/', end: true },

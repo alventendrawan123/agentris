@@ -1,5 +1,5 @@
 import { ReceiptText, Trash2 } from 'lucide-react'
-import { formatRupiah } from '../utils/formatRupiah'
+import { formatRupiah } from '@/utils/formatRupiah'
 
 function ExpenseList({ items = [], onRemove, onReset }) {
   const totalExpense = items.reduce((sum, item) => sum + item.total, 0)

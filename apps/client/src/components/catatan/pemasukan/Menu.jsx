@@ -1,5 +1,5 @@
 import { UtensilsCrossed } from 'lucide-react'
-import { formatRupiah } from '../utils/formatRupiah'
+import { formatRupiah } from '@/utils/formatRupiah'
 
 function Menu({ name, price = 0, image, showImage, onAdd }) {
   const shouldShowImage = showImage ?? Boolean(image)

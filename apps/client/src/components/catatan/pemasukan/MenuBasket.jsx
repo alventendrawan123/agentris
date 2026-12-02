@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react'
-import { formatRupiah } from '../utils/formatRupiah'
+import { formatRupiah } from '@/utils/formatRupiah'
 
 function MenuBasket({ name, price = 0, quantity = 1, onDecrease, onIncrease }) {
   return (
