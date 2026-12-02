@@ -40,8 +40,8 @@ Dokumen ini berisi rancangan awal skema database **PostgreSQL** untuk **Agentris
 
 | No | Nama Tabel | Kegunaan Utama | Endpoint & Halaman Terkait |
 | :---: | :--- | :--- | :--- |
-| 7 | `chat_logs` | Log percakapan chat, hasil klasifikasi intent AI, confidence, dan status konfirmasi. | `POST /api/chat`, `POST /api/chat/confirm` |
-| 8 | `ulasan` | Menyimpan ulasan pelanggan warung beserta hasil analisis sentimen dari AI Service. | Halaman `Ulasan` (`/ulasan`), AI `POST /sentiment` |
+| 7 | `chat_logs` | Log percakapan chat, hasil klasifikasi intent AI, draft transaksi (`draft_payload`), dan status konfirmasi (`action_id`). | `GET /api/chat/history`, `POST /api/chat`, `POST /api/chat/confirm` |
+| 8 | `ulasan` | Menyimpan ulasan pelanggan warung beserta hasil analisis sentimen dari AI Service. | `GET /api/ulasan`, `POST /api/ulasan`, `DELETE /api/ulasan/:id`, AI `POST /sentiment` |
 
 ---
 
@@ -120,12 +120,14 @@ erDiagram
 
     chat_logs {
         bigserial id PK
+        varchar action_id UK
         varchar user_id FK
         text pesan_user
         varchar intent
         real confidence
-        boolean perlu_konfirmasi
+        varchar response_type
         varchar status_konfirmasi
+        jsonb draft_payload
         text balasan_ai
         varchar ref_transaksi_id
         timestamptz created_at
@@ -249,20 +251,22 @@ Catatan pengeluaran warung. Dirancang **1 baris per item pengeluaran** dengan ko
 
 ---
 
-### 4.7 `chat_logs` *(Saran — Fitur AI Chat)*
-Menyimpan riwayat interaksi chat pengguna dengan Agentris untuk menampilkan histori chat dan mengevaluasi akurasi model AI pada pesan nyata.
+### 4.7 `chat_logs` *(Fitur AI Chat & Konfirmasi Transaksi)*
+Menyimpan riwayat interaksi chat pengguna dengan Agentris sekaligus menyimpan draft transaksi sementara (`action_id` + `draft_payload`) saat menunggu persetujuan pengguna pada kartu `ChatConfirmation`.
 
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | ID pesan chat. |
+| `action_id` | `VARCHAR(36)` | `NULL, UNIQUE` | ID unik kartu konfirmasi (mis. `ACT-00125`); diisi hanya jika `response_type = 'confirmation'`. |
 | `user_id` | `VARCHAR(20)` | `NOT NULL, FK -> users(id)` | Pengguna pengirim pesan (`ON DELETE CASCADE`). |
 | `pesan_user` | `TEXT` | `NOT NULL` | Teks asli pesan (1–500 karakter). |
 | `intent` | `VARCHAR(30)` | `NOT NULL` | `pemasukan`, `pengeluaran`, `rekap`, `di_luar_konteks`. |
 | `confidence` | `REAL` | `NOT NULL, CHECK (confidence >= 0 AND confidence <= 1)` | Skor keyakinan dari AI Service. |
-| `perlu_konfirmasi` | `BOOLEAN` | `NOT NULL, DEFAULT FALSE` | `TRUE` jika confidence < ambang (`0.65`). |
-| `status_konfirmasi` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'auto'` | `'auto'`, `'pending'`, `'confirmed'`, `'cancelled'`. |
+| `response_type` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'reply'` | `'confirmation'`, `'reply'`, atau `'clarification'`. |
+| `status_konfirmasi` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'none'` | `'none'` (bukan mutasi), `'pending'`, `'approved'`, `'rejected'`. |
+| `draft_payload` | `JSONB` | `NULL` | Snapshot draft transaksi resmi (item, harga, tanggal, total) untuk dieksekusi saat `POST /api/chat/confirm`. |
 | `balasan_ai` | `TEXT` | `NOT NULL` | Teks balasan yang dikirim kembali ke pengguna. |
-| `ref_transaksi_id` | `VARCHAR(36)` | `NULL` | Mengacu ke `id_transaksi` atau `batch_id` jika menghasilkan catatan transaksi. |
+| `ref_transaksi_id` | `VARCHAR(36)` | `NULL` | Mengacu ke `id_transaksi` atau `batch_id` jika konfirmasi disetujui (`approved`). |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu percakapan. |
 
 ---
@@ -379,23 +383,27 @@ CREATE INDEX idx_pengeluaran_tanggal ON pengeluaran (tanggal);
 CREATE INDEX idx_pengeluaran_batch_id ON pengeluaran (batch_id);
 CREATE INDEX idx_pengeluaran_sumber_data ON pengeluaran (sumber_data);
 
--- 7. Tabel Chat Logs (Saran — Riwayat & Audit AI Chat)
+-- 7. Tabel Chat Logs (Riwayat, Draft Konfirmasi & Audit AI Chat)
 CREATE TABLE chat_logs (
   id                BIGSERIAL PRIMARY KEY,
+  action_id         VARCHAR(36) UNIQUE,
   user_id           VARCHAR(20) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   pesan_user        TEXT NOT NULL,
   intent            VARCHAR(30) NOT NULL
                     CHECK (intent IN ('pemasukan', 'pengeluaran', 'rekap', 'di_luar_konteks')),
   confidence        REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
-  perlu_konfirmasi  BOOLEAN NOT NULL DEFAULT FALSE,
-  status_konfirmasi VARCHAR(20) NOT NULL DEFAULT 'auto'
-                    CHECK (status_konfirmasi IN ('auto', 'pending', 'confirmed', 'cancelled')),
+  response_type     VARCHAR(20) NOT NULL DEFAULT 'reply'
+                    CHECK (response_type IN ('confirmation', 'reply', 'clarification')),
+  status_konfirmasi VARCHAR(20) NOT NULL DEFAULT 'none'
+                    CHECK (status_konfirmasi IN ('none', 'pending', 'approved', 'rejected')),
+  draft_payload     JSONB,
   balasan_ai        TEXT NOT NULL,
   ref_transaksi_id  VARCHAR(36),
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_chat_logs_user_created ON chat_logs (user_id, created_at DESC);
+CREATE INDEX idx_chat_logs_action_id ON chat_logs (action_id) WHERE action_id IS NOT NULL;
 
 -- 8. Tabel Ulasan (Saran — Halaman Ulasan & Sentimen AI)
 CREATE TABLE ulasan (
