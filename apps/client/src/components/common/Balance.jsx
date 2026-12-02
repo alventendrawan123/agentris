@@ -1,0 +1,43 @@
+import { TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import BalanceCard from './BalanceCard'
+
+function Balance({ pemasukan = 0, pengeluaran = 0, selisih }) {
+  const computedSelisih = selisih ?? pemasukan - pengeluaran
+  const isNegative = computedSelisih < 0
+
+  return (
+    <section
+      aria-label="Ringkasan saldo"
+      className="grid grid-cols-1 gap-6 md:grid-cols-3"
+    >
+      <BalanceCard
+        label="Pemasukan"
+        description="Total uang masuk"
+        value={pemasukan}
+        valueClass="text-emerald-700"
+        iconClass="bg-emerald-50 text-emerald-700"
+        icon={<TrendingUp className="h-5 w-5" />}
+      />
+
+      <BalanceCard
+        label="Pengeluaran"
+        description="Total biaya & belanja"
+        value={pengeluaran}
+        valueClass="text-rose-600"
+        iconClass="bg-rose-50 text-rose-600"
+        icon={<TrendingDown className="h-5 w-5" />}
+      />
+
+      <BalanceCard
+        label="Untung Kotor"
+        description="Selisih pemasukan & pengeluaran"
+        value={computedSelisih}
+        valueClass={isNegative ? 'text-rose-600' : 'text-foreground'}
+        iconClass="bg-secondary text-foreground"
+        icon={<Wallet className="h-5 w-5" />}
+      />
+    </section>
+  )
+}
+
+export default Balance

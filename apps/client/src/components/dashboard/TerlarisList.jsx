@@ -1,0 +1,29 @@
+import EmptyState from '@/components/common/EmptyState'
+import TerlarisItem from './TerlarisItem'
+
+function TerlarisList({ items = [], limit = 5 }) {
+  if (items.length === 0) {
+    return (
+      <EmptyState message="Belum ada data penjualan pada periode ini." />
+    )
+  }
+
+  const topItems = items.slice(0, limit)
+  const maxSold = Math.max(...topItems.map((item) => item.sold), 1)
+
+  return (
+    <ol className="divide-y divide-border/70">
+      {topItems.map((item, index) => (
+        <TerlarisItem
+          key={item.name}
+          rank={index + 1}
+          name={item.name}
+          sold={item.sold}
+          percentage={Math.round((item.sold / maxSold) * 100)}
+        />
+      ))}
+    </ol>
+  )
+}
+
+export default TerlarisList

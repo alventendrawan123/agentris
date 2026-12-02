@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getTodayLocalDate } from '../utils/date'
+import { getTodayLocalDate } from '@/utils/date'
 
 function createEmptyRow() {
   return {
@@ -11,7 +11,6 @@ function createEmptyRow() {
 
 export function useExpenseForm() {
   const [tanggal, setTanggal] = useState(getTodayLocalDate)
-  const [keterangan, setKeterangan] = useState('')
   const [rows, setRows] = useState(() => [createEmptyRow()])
 
   const updateRow = (id, field, value) => {
@@ -36,7 +35,6 @@ export function useExpenseForm() {
   }
 
   const resetForm = () => {
-    setKeterangan('')
     setRows([createEmptyRow()])
   }
 
@@ -91,7 +89,6 @@ export function useExpenseForm() {
       ok: true,
       data: {
         tanggal,
-        keterangan: keterangan.trim(),
         items,
         total: items.reduce((sum, row) => sum + row.harga, 0),
       },
@@ -101,8 +98,6 @@ export function useExpenseForm() {
   return {
     tanggal,
     setTanggal,
-    keterangan,
-    setKeterangan,
     rows,
     filledItemCount,
     totalBelanja,

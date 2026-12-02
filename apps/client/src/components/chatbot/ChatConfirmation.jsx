@@ -1,0 +1,74 @@
+import { CircleCheck, CircleX, NotebookPen } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@/components/ui/item'
+import { Trace, TraceIcon, TraceLine, TraceTitle } from '@/components/ui/trace'
+
+function ChatConfirmation({
+  title,
+  description,
+  summary,
+  status = 'pending',
+  onApprove,
+  onReject,
+}) {
+  if (status === 'pending') {
+    return (
+      <Item
+        variant="outline"
+        size="sm"
+        className="rounded-xl border-border bg-card"
+      >
+        <ItemMedia variant="icon" className="text-foreground">
+          <NotebookPen />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle className="text-foreground">{title}</ItemTitle>
+          {description && <ItemDescription>{description}</ItemDescription>}
+        </ItemContent>
+        <ItemActions className="basis-full justify-end pt-1">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={onReject}
+            className="cursor-pointer"
+          >
+            Batal
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={onApprove}
+            className="cursor-pointer"
+          >
+            Konfirmasi
+          </Button>
+        </ItemActions>
+      </Item>
+    )
+  }
+
+  const isApproved = status === 'approved'
+
+  return (
+    <Trace className="px-1">
+      <TraceLine status={isApproved ? undefined : 'error'}>
+        <TraceIcon className={isApproved ? 'text-emerald-600' : undefined}>
+          {isApproved ? <CircleCheck /> : <CircleX />}
+        </TraceIcon>
+        <TraceTitle>
+          {isApproved ? 'Dikonfirmasi:' : 'Dibatalkan:'} {summary || title}
+        </TraceTitle>
+      </TraceLine>
+    </Trace>
+  )
+}
+
+export default ChatConfirmation
