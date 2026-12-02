@@ -1,5 +1,6 @@
-import ChatBot from '@/components/chatbot/ChatBot';
-import Navigation from './Navigation';
+import ChatBot from '@/components/chatbot/ChatBot'
+import { cn } from '@/lib/utils'
+import Navigation from './Navigation'
 
 function PageLayout({
   children,
@@ -12,17 +13,17 @@ function PageLayout({
       className={
         fullHeight
           ? 'flex min-h-screen flex-col lg:h-dvh lg:overflow-hidden'
-          : 'min-h-screen'
+          : 'flex min-h-screen flex-col'
       }
     >
       <Navigation />
 
       <main
-        className={
-          fullHeight
-            ? `mx-auto flex w-full max-w-7xl flex-1 min-h-0 flex-col px-4 pt-2 pb-6 sm:px-6 lg:px-8 ${mainClassName}`.trim()
-            : `mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 ${mainClassName}`.trim()
-        }
+        className={cn(
+          'mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pt-2 sm:px-6 lg:px-8',
+          fullHeight ? 'flex-1 min-h-0 pb-6' : 'pb-24',
+          mainClassName,
+        )}
       >
         {children}
       </main>

@@ -18,11 +18,11 @@ function ExpenseItemRow({
         onChange={handleInputChange(onItemChange)}
         placeholder="Contoh: Ayam 2 kilo"
         aria-label={`Item ${index + 1}`}
-        className="w-full rounded-xl border border-[#E9E6E1] bg-white px-4 py-3 text-base text-[#1F1A17] placeholder:text-[#5B524B]/70 focus:border-[#4A2A1A] focus:outline-none"
+        className="w-full rounded-xl border border-border bg-card px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/70 focus:border-foreground/50 focus:outline-none"
       />
 
       <div className="relative">
-        <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base font-medium text-[#5B524B]">
+        <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base font-medium text-muted-foreground">
           Rp
         </span>
         <input
@@ -34,7 +34,7 @@ function ExpenseItemRow({
           onChange={handleInputChange(onHargaChange)}
           placeholder="50000"
           aria-label={`Harga item ${index + 1}`}
-          className="w-full rounded-xl border border-[#E9E6E1] bg-white py-3 pr-4 pl-11 text-base text-[#1F1A17] placeholder:text-[#5B524B]/70 focus:border-[#4A2A1A] focus:outline-none"
+          className="w-full rounded-xl border border-border bg-card py-3 pr-4 pl-11 text-base text-foreground placeholder:text-muted-foreground/70 focus:border-foreground/50 focus:outline-none"
         />
       </div>
 
@@ -43,7 +43,7 @@ function ExpenseItemRow({
         onClick={onRemove}
         disabled={!canRemove}
         aria-label={`Hapus baris ${index + 1}`}
-        className="grid h-11 w-11 place-items-center justify-self-end rounded-xl border border-[#E9E6E1] text-[#5B524B] transition-colors hover:bg-[#F3F2F0] hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
+        className="grid h-11 w-11 place-items-center justify-self-end rounded-xl border border-border text-muted-foreground transition-colors hover:bg-background hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
       >
         <Trash2 className="h-4 w-4" />
       </button>

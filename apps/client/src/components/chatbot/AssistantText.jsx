@@ -2,7 +2,7 @@ function AssistantText({ content }) {
   const blocks = String(content).split('\n\n')
 
   return (
-    <div className="space-y-2 px-1 text-sm leading-relaxed text-[#1F1A17]">
+    <div className="space-y-2 px-1 text-sm leading-relaxed text-foreground">
       {blocks.map((block, blockIndex) => {
         const lines = block.split('\n').filter((line) => line.trim() !== '')
         const isBulletList =

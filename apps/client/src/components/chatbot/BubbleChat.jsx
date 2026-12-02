@@ -22,7 +22,7 @@ function BubbleChat({ content, role = 'user', children }) {
         <Bubble
           align="end"
           variant="muted"
-          className="*:data-[slot=bubble-content]:bg-neutral-200/80 *:data-[slot=bubble-content]:text-[#1F1A17]"
+          className="*:data-[slot=bubble-content]:bg-neutral-200/80 *:data-[slot=bubble-content]:text-foreground"
         >
           <BubbleContent className="whitespace-pre-wrap">
             {content}

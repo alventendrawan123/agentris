@@ -32,8 +32,8 @@ function Balance({ pemasukan = 0, pengeluaran = 0, selisih }) {
         label="Untung Kotor"
         description="Selisih pemasukan & pengeluaran"
         value={computedSelisih}
-        valueClass={isNegative ? 'text-rose-600' : 'text-[#4A2A1A]'}
-        iconClass="bg-[#E9E6E1] text-[#4A2A1A]"
+        valueClass={isNegative ? 'text-rose-600' : 'text-foreground'}
+        iconClass="bg-secondary text-foreground"
         icon={<Wallet className="h-5 w-5" />}
       />
     </section>

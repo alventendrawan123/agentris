@@ -2,6 +2,7 @@ import { useState } from 'react'
 import IncomeSection from '@/components/catatan/pemasukan/IncomeSection'
 import ExpenseForm from '@/components/catatan/pengeluaran/ExpenseForm'
 import Alert from '@/components/common/Alert'
+import PageHeader from '@/components/common/PageHeader'
 import PillBar from '@/components/common/PillBar'
 import PageLayout from '@/components/layout/PageLayout'
 import { useAlert } from '@/hooks/useAlert'
@@ -54,18 +55,17 @@ function Catatan() {
         )
       }
     >
-      <section className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-[#1F1A17] sm:text-3xl">
-          Catatan
-        </h1>
-
-        <PillBar
-          items={CATATAN_TABS}
-          activeValue={activeTab}
-          onChange={handleTabChange}
-          ariaLabel="Jenis catatan"
-        />
-      </section>
+      <PageHeader
+        title="Catatan"
+        actions={
+          <PillBar
+            items={CATATAN_TABS}
+            activeValue={activeTab}
+            onChange={handleTabChange}
+            ariaLabel="Jenis catatan"
+          />
+        }
+      />
 
       {activeTab === 'pemasukan' ? (
         <IncomeSection

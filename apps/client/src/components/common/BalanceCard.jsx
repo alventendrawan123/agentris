@@ -2,9 +2,9 @@ import { formatRupiah } from '@/utils/formatRupiah'
 
 function BalanceCard({ label, description, value, icon, iconClass, valueClass }) {
   return (
-    <div className="flex flex-col justify-between rounded-2xl border border-[#E9E6E1] bg-white p-5 shadow-xs">
+    <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs">
       <div className="flex items-center justify-between gap-3">
-        <p className="truncate text-base font-semibold text-[#5B524B]">{label}</p>
+        <p className="truncate text-base font-semibold text-muted-foreground">{label}</p>
         <div
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${iconClass}`}
         >
@@ -18,7 +18,7 @@ function BalanceCard({ label, description, value, icon, iconClass, valueClass })
         >
           {formatRupiah(value)}
         </p>
-        <p className="mt-1 truncate text-sm text-[#5B524B]">{description}</p>
+        <p className="mt-1 truncate text-sm text-muted-foreground">{description}</p>
       </div>
     </div>
   )

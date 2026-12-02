@@ -47,7 +47,7 @@ function ChatInput({
             size="icon-sm"
             disabled={!canSend}
             aria-label="Kirim pesan"
-            className="rounded-full bg-[#1F1A17] text-white hover:bg-[#1F1A17]/85 disabled:opacity-40 cursor-pointer"
+            className="rounded-full bg-foreground text-background hover:bg-foreground/85 disabled:opacity-40 cursor-pointer"
           >
             <ArrowUp className="size-4" />
           </InputGroupButton>

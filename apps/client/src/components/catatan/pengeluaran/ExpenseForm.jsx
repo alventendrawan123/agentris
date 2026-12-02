@@ -7,8 +7,6 @@ function ExpenseForm({ onSubmit }) {
   const {
     tanggal,
     setTanggal,
-    keterangan,
-    setKeterangan,
     rows,
     filledItemCount,
     totalBelanja,
@@ -36,13 +34,11 @@ function ExpenseForm({ onSubmit }) {
   return (
     <form
       onSubmit={handleFormSubmit}
-      className="flex h-full flex-col rounded-2xl border border-[#E9E6E1] bg-white p-5 shadow-xs sm:p-6"
+      className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6"
     >
       <ExpenseFormHeader
         tanggal={tanggal}
         onTanggalChange={setTanggal}
-        keterangan={keterangan}
-        onKeteranganChange={setKeterangan}
         hasAnyItemInput={hasAnyItemInput}
         onClearItems={clearItems}
         onAddRow={addRow}
@@ -50,7 +46,7 @@ function ExpenseForm({ onSubmit }) {
       />
 
       <div className="flex-1 min-h-0 overflow-y-auto py-4 pr-1">
-        <div className="mb-2.5 hidden grid-cols-[1fr_240px_44px] gap-3 px-1 text-sm font-semibold uppercase tracking-wide text-[#5B524B] sm:grid">
+        <div className="mb-2.5 hidden grid-cols-[1fr_240px_44px] gap-3 px-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground sm:grid">
           <span>Item</span>
           <span>Harga</span>
           <span className="sr-only">Aksi</span>

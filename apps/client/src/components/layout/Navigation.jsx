@@ -15,7 +15,7 @@ function Navigation({ initials = 'AT' }) {
         <div className="flex items-center justify-between md:justify-start">
           <Link
             to="/"
-            className="font-brand text-2xl font-extrabold tracking-tight text-[#1F1A17] select-none"
+            className="font-brand text-2xl font-extrabold tracking-tight text-foreground select-none"
           >
             AGENTRIS
           </Link>
@@ -23,7 +23,7 @@ function Navigation({ initials = 'AT' }) {
           <span
             aria-label="Profil Pak Tommy"
             title="Pak Tommy"
-            className="grid h-10 w-10 place-items-center rounded-full bg-[#4A2A1A] text-sm font-semibold text-white select-none md:hidden"
+            className="grid h-10 w-10 place-items-center rounded-full bg-foreground text-sm font-semibold text-background select-none md:hidden"
           >
             {initials}
           </span>
@@ -37,7 +37,7 @@ function Navigation({ initials = 'AT' }) {
           <span
             aria-label="Profil Pak Tommy"
             title="Pak Tommy"
-            className="grid h-10 w-10 place-items-center rounded-full bg-[#4A2A1A] text-sm font-semibold text-white select-none"
+            className="grid h-10 w-10 place-items-center rounded-full bg-foreground text-sm font-semibold text-background select-none"
           >
             {initials}
           </span>

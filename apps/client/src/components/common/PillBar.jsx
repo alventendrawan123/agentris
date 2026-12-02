@@ -2,8 +2,8 @@ import { NavLink } from 'react-router-dom'
 
 const BASE_ITEM_CLASS =
   'rounded-full px-5 py-2.5 text-sm font-medium leading-tight transition-colors sm:text-base cursor-pointer'
-const ACTIVE_ITEM_CLASS = 'bg-[#1F1A17] text-white'
-const INACTIVE_ITEM_CLASS = 'text-[#5B524B] hover:text-[#1F1A17]'
+const ACTIVE_ITEM_CLASS = 'bg-foreground text-background'
+const INACTIVE_ITEM_CLASS = 'text-muted-foreground hover:text-foreground'
 
 function PillBar({
   items = [],
@@ -18,7 +18,7 @@ function PillBar({
     return (
       <nav
         aria-label={ariaLabel}
-        className={`inline-flex items-center gap-1.5 rounded-full bg-[#E9E6E1] p-1.5 select-none ${className}`}
+        className={`inline-flex items-center gap-1.5 rounded-full bg-secondary p-1.5 select-none ${className}`}
       >
         {items.map(({ label, to, end }) => (
           <NavLink
@@ -42,7 +42,7 @@ function PillBar({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1.5 rounded-full border border-[#E9E6E1] bg-white p-1.5 select-none ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border border-border bg-card p-1.5 select-none ${className}`}
     >
       {items.map(({ label, value }) => {
         const isActive = activeValue === value

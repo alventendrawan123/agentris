@@ -1,21 +1,18 @@
+import EmptyState from '@/components/common/EmptyState'
 import TerlarisItem from './TerlarisItem'
 
-function TerlarisList({ items = [] }) {
+function TerlarisList({ items = [], limit = 5 }) {
   if (items.length === 0) {
     return (
-      <div className="flex h-full min-h-40 items-center justify-center px-2 text-center">
-        <p className="text-base text-[#5B524B]">
-          Belum ada data penjualan pada periode ini.
-        </p>
-      </div>
+      <EmptyState message="Belum ada data penjualan pada periode ini." />
     )
   }
 
-  const topItems = items.slice(0, 10)
+  const topItems = items.slice(0, limit)
   const maxSold = Math.max(...topItems.map((item) => item.sold), 1)
 
   return (
-    <ol className="divide-y divide-[#E9E6E1]/70">
+    <ol className="divide-y divide-border/70">
       {topItems.map((item, index) => (
         <TerlarisItem
           key={item.name}

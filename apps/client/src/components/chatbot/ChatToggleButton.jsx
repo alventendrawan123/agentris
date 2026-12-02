@@ -27,7 +27,7 @@ function ChatToggleButton({
         aria-expanded={isOpen}
         aria-controls={controlsId}
         aria-label={isOpen ? 'Tutup jendela chatbot' : 'Buka jendela chatbot'}
-        className="relative size-14 rounded-full bg-[oklch(54.6%_0.245_262.881)] text-white shadow-lg shadow-[oklch(54.6%_0.245_262.881)]/30 transition-all duration-200 hover:scale-105 hover:bg-[oklch(48%_0.245_262.881)] active:scale-95 cursor-pointer"
+        className="relative size-14 rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-all duration-200 hover:scale-105 hover:bg-primary/90 active:scale-95 cursor-pointer"
       >
         <MessageCircle
           className={cn(

@@ -27,7 +27,7 @@ function ChatWindow({
     >
       <CardHeader className="shrink-0 items-center border-b border-border px-5 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-foreground">
             <Bot className="size-5" />
           </span>
           <CardTitle className="truncate font-brand text-base font-bold text-foreground">

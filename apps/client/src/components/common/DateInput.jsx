@@ -22,8 +22,8 @@ function DateInput({
         htmlFor={id}
         className={
           isStacked
-            ? 'text-base font-semibold text-[#1F1A17]'
-            : 'text-base font-medium text-[#5B524B]'
+            ? 'text-base font-semibold text-foreground'
+            : 'text-base font-medium text-muted-foreground'
         }
       >
         {label}
@@ -33,7 +33,7 @@ function DateInput({
         type="date"
         value={value}
         onChange={handleInputChange(onChange)}
-        className="rounded-xl border border-[#E9E6E1] bg-white px-3.5 py-2.5 text-base text-[#1F1A17] focus:border-[#4A2A1A] focus:outline-none"
+        className="rounded-xl border border-border bg-card px-3.5 py-2.5 text-base text-foreground focus:border-foreground/50 focus:outline-none"
       />
     </div>
   )

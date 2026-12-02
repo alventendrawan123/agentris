@@ -25,11 +25,11 @@ function ChatConfirmation({
         size="sm"
         className="rounded-xl border-border bg-card"
       >
-        <ItemMedia variant="icon" className="text-[#1F1A17]">
+        <ItemMedia variant="icon" className="text-foreground">
           <NotebookPen />
         </ItemMedia>
         <ItemContent>
-          <ItemTitle className="text-[#1F1A17]">{title}</ItemTitle>
+          <ItemTitle className="text-foreground">{title}</ItemTitle>
           {description && <ItemDescription>{description}</ItemDescription>}
         </ItemContent>
         <ItemActions className="basis-full justify-end pt-1">
@@ -46,7 +46,7 @@ function ChatConfirmation({
             type="button"
             size="sm"
             onClick={onApprove}
-            className="bg-[oklch(54.6%_0.245_262.881)] text-white hover:bg-[oklch(48%_0.245_262.881)] cursor-pointer"
+            className="cursor-pointer"
           >
             Konfirmasi
           </Button>

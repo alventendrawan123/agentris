@@ -3,8 +3,8 @@ import Menu from './Menu'
 function MenuItems({ items = [], onAdd }) {
   if (items.length === 0) {
     return (
-      <div className="flex h-full min-h-48 items-center justify-center rounded-2xl border border-dashed border-[#E9E6E1] bg-white/60 p-8 text-center">
-        <p className="text-base text-[#5B524B]">Menu tidak ditemukan.</p>
+      <div className="flex h-full min-h-48 items-center justify-center rounded-2xl border border-dashed border-border bg-card/60 p-8 text-center">
+        <p className="text-base text-muted-foreground">Menu tidak ditemukan.</p>
       </div>
     )
   }

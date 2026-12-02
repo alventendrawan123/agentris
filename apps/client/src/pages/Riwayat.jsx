@@ -1,16 +1,12 @@
-import DateInput from '@/components/common/DateInput'
-import PillBar from '@/components/common/PillBar'
+import { Calendar } from 'lucide-react'
+import Balance from '@/components/common/Balance'
+import DateRangeFilter from '@/components/common/DateRangeFilter'
+import DropdownSelect from '@/components/common/DropdownSelect'
+import PageHeader from '@/components/common/PageHeader'
 import PageLayout from '@/components/layout/PageLayout'
-import Balance from '@/components/riwayat/Balance'
 import Transaksi from '@/components/riwayat/Transaksi'
 import { useRiwayat } from '@/hooks/useRiwayat'
-
-const PERIOD_OPTIONS = [
-  { label: 'Hari', value: 'hari' },
-  { label: 'Minggu', value: 'minggu' },
-  { label: 'Bulan', value: 'bulan' },
-  { label: 'Custom', value: 'custom' },
-]
+import { PERIOD_OPTIONS } from '@/utils/periodFilter'
 
 function Riwayat() {
   const {
@@ -27,38 +23,29 @@ function Riwayat() {
   } = useRiwayat()
 
   return (
-    <PageLayout fullHeight mainClassName="gap-5">
-      <section className="flex shrink-0 flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight text-[#1F1A17] sm:text-3xl">
-            Riwayat
-          </h1>
-
-          <PillBar
-            items={PERIOD_OPTIONS}
-            activeValue={period}
+    <PageLayout fullHeight>
+      <PageHeader
+        title="Riwayat"
+        actions={
+          <DropdownSelect
+            value={period}
             onChange={setPeriod}
+            options={PERIOD_OPTIONS}
             ariaLabel="Filter periode"
+            icon={<Calendar className="h-4 w-4" />}
           />
-        </div>
-
+        }
+      >
         {period === 'custom' && (
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <DateInput
-              id="riwayat-start-date"
-              label="Dari"
-              value={startDate}
-              onChange={setStartDate}
-            />
-            <DateInput
-              id="riwayat-end-date"
-              label="Sampai"
-              value={endDate}
-              onChange={setEndDate}
-            />
-          </div>
+          <DateRangeFilter
+            idPrefix="riwayat"
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
         )}
-      </section>
+      </PageHeader>
 
       <div className="shrink-0">
         <Balance

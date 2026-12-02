@@ -5,6 +5,13 @@ function formatLocalDate(date) {
   return `${year}-${month}-${day}`
 }
 
+export function parseLocalDate(dateString) {
+  if (!dateString) return null
+  const [year, month, day] = String(dateString).split('-').map(Number)
+  if (!year || !month || !day) return null
+  return new Date(year, month - 1, day)
+}
+
 export function getTodayLocalDate() {
   return formatLocalDate(new Date())
 }
@@ -13,4 +20,109 @@ export function getShiftedLocalDate(daysAgo = 0) {
   const date = new Date()
   date.setDate(date.getDate() - daysAgo)
   return formatLocalDate(date)
+}
+
+export function getYearStartLocalDate() {
+  return `${new Date().getFullYear()}-01-01`
+}
+
+const shortDateFormatter = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+})
+
+const fullDateFormatter = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+const weekdayShortFormatter = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'short',
+})
+
+const monthShortFormatter = new Intl.DateTimeFormat('id-ID', {
+  month: 'short',
+})
+
+const monthLongFormatter = new Intl.DateTimeFormat('id-ID', {
+  month: 'long',
+  year: 'numeric',
+})
+
+export function formatShortDate(dateString) {
+  const date = parseLocalDate(dateString)
+  return date ? shortDateFormatter.format(date) : dateString
+}
+
+export function formatFullDate(dateString) {
+  const date = parseLocalDate(dateString)
+  return date ? fullDateFormatter.format(date) : dateString
+}
+
+export function formatWeekdayShort(dateString) {
+  const date = parseLocalDate(dateString)
+  return date ? weekdayShortFormatter.format(date) : dateString
+}
+
+export function formatMonthShort(yearMonth) {
+  if (!yearMonth) return yearMonth
+  const [year, month] = String(yearMonth).split('-').map(Number)
+  if (!year || !month) return yearMonth
+  return monthShortFormatter.format(new Date(year, month - 1, 1))
+}
+
+export function formatMonthLong(yearMonth) {
+  if (!yearMonth) return yearMonth
+  const [year, month] = String(yearMonth).split('-').map(Number)
+  if (!year || !month) return yearMonth
+  return monthLongFormatter.format(new Date(year, month - 1, 1))
+}
+
+export function getDateRangeList(startDateStr, endDateStr, maxDays = 62) {
+  const start = parseLocalDate(startDateStr)
+  const end = parseLocalDate(endDateStr)
+  if (!start || !end || start > end) return []
+
+  const dates = []
+  const cursor = new Date(start)
+  while (cursor <= end && dates.length < maxDays) {
+    dates.push(formatLocalDate(cursor))
+    cursor.setDate(cursor.getDate() + 1)
+  }
+  return dates
+}
+
+export function getMonthRangeList(startDateStr, endDateStr, maxMonths = 24) {
+  const start = parseLocalDate(startDateStr)
+  const end = parseLocalDate(endDateStr)
+  if (!start || !end || start > end) return []
+
+  const months = []
+  const cursor = new Date(start.getFullYear(), start.getMonth(), 1)
+  const endMonth = new Date(end.getFullYear(), end.getMonth(), 1)
+
+  while (cursor <= endMonth && months.length < maxMonths) {
+    const year = cursor.getFullYear()
+    const month = String(cursor.getMonth() + 1).padStart(2, '0')
+    months.push(`${year}-${month}`)
+    cursor.setMonth(cursor.getMonth() + 1)
+  }
+  return months
+}
+
+export const TIME_SLOTS = [
+  { key: 'pagi', label: 'Pagi', fullLabel: 'Pagi (06.00 – 11.00)' },
+  { key: 'siang', label: 'Siang', fullLabel: 'Siang (11.00 – 15.00)' },
+  { key: 'sore', label: 'Sore', fullLabel: 'Sore (15.00 – 18.00)' },
+  { key: 'malam', label: 'Malam', fullLabel: 'Malam (18.00 – 22.00)' },
+]
+
+export function getTimeSlotKey(jam = '12:00') {
+  const hour = Number(String(jam).split(':')[0])
+  if (!Number.isFinite(hour) || hour < 11) return 'pagi'
+  if (hour < 15) return 'siang'
+  if (hour < 18) return 'sore'
+  return 'malam'
 }
