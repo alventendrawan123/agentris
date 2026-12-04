@@ -87,3 +87,57 @@ def normalize_text_v4(text: str) -> str:
     text = _NON_UANG.sub(" matematika ", text)
     text = _TANPA_NOMINAL.sub(" tanpanominal ", text)
     return _normalize_text_v3(text, token_tanya=False)
+
+
+_PELANGGAN = r"(?:pelanggan|pembeli|customer|konsumen|pemesan)"
+_PEMASOK = r"(?:pemasok|supplier|grosir|agen|distributor|penjual|vendor)"
+_PIHAK_LAIN = rf"(?:{_PELANGGAN}|{_PEMASOK})"
+_KAS_USAHA = (
+    r"(?:kas|rekening|saldo(?: rekening| kas)?|laci(?: kas)?|dompet digital)"
+    r"\s+(?:warung|usaha|toko|kedai|jualan|dagang|lapak)"
+)
+_WARUNG = rf"(?:{_KAS_USAHA}|warung|kedai|lapak)"
+_PEMBAYARAN = (
+    r"(?:bayar|membayar|dibayar|kubayar|kirim|ngirim|mengirim|dikirim|transfer|mentransfer|ditransfer|setor|menyetor)"
+)
+_PENGEMBALIAN = (
+    r"(?:refund|mengembalikan|dikembalikan|kukembalikan|kembalikan|balikin|dibalikin|dibalikkan|"
+    r"(?:kirim|transfer|dikirim|ditransfer)\s+(?:balik|kembali)|(?:uang|dana|nominal)\s+kembali)"
+)
+_PERPINDAHAN_UANG = rf"(?:{_PEMBAYARAN}|{_PENGEMBALIAN})"
+_JEDA_ARAH = r"(?:\s+\w+){0,6}\s+"
+_KLAUSA_ARAH = re.compile(r"[^.!?;,\r\n]+\??")
+_ARAH_AMBIGU = re.compile(
+    r"\b(?:apakah|berapa|kapan|bagaimana|gimana|rekap|jumlahkan|hitung total|"
+    r"belum|tidak|tak|bukan|jangan|jika|kalau|akan)\b"
+)
+_ARAH_MASUK = re.compile(
+    rf"\b(?:{_PIHAK_LAIN}{_JEDA_ARAH}{_PERPINDAHAN_UANG}{_JEDA_ARAH}ke\s+{_WARUNG}"
+    rf"|{_PEMASOK}{_JEDA_ARAH}{_PENGEMBALIAN}{_JEDA_ARAH}ke\s+kas$"
+    rf"|(?:{_PERPINDAHAN_UANG}|masuk|mendarat){_JEDA_ARAH}ke\s+{_KAS_USAHA}"
+    rf"|{_KAS_USAHA}{_JEDA_ARAH}(?:bertambah|nambah|ketambahan|naik))\b"
+)
+_ARAH_KELUAR = re.compile(
+    rf"\b(?:{_WARUNG}{_JEDA_ARAH}{_PERPINDAHAN_UANG}{_JEDA_ARAH}ke\s+(?:rekening\s+)?{_PIHAK_LAIN}"
+    rf"|{_PELANGGAN}{_JEDA_ARAH}{_PENGEMBALIAN}{_JEDA_ARAH}dari\s+{_WARUNG}"
+    rf"|(?:{_PERPINDAHAN_UANG}|keluar|diambil|ditarik){_JEDA_ARAH}dari\s+{_KAS_USAHA}"
+    rf"|{_KAS_USAHA}{_JEDA_ARAH}(?:berkurang|kepotong|terpotong|turun))\b"
+)
+
+def normalize_text_v5(text: str) -> str:
+    normal = normalize_text_v4(text)
+    # Ganti nominal dulu agar titik desimal dan ribuan tidak memutus klausa.
+    tanpa_nominal = _NOMINAL_DIGIT_V3.sub(" nominal ", text.lower())
+    masuk = keluar = False
+    for klausa in _KLAUSA_ARAH.findall(tanpa_nominal):
+        if klausa.endswith("?"):
+            continue
+        klausa = _normalize_text_v3(klausa, token_tanya=False)
+        if _ARAH_AMBIGU.search(klausa):
+            continue
+        masuk |= bool(_ARAH_MASUK.search(klausa))
+        keluar |= bool(_ARAH_KELUAR.search(klausa))
+
+    if masuk == keluar:
+        return normal
+    return f"{normal} {'ctx_uang_masuk' if masuk else 'ctx_uang_keluar'}"

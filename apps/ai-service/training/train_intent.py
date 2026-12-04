@@ -1,11 +1,12 @@
-"""Latih dan evaluasi model intent dengan `python training/train_intent.py`."""
 import argparse
 import json
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from shutil import get_terminal_size
 from statistics import mean
+from textwrap import fill
 
 import joblib
 import numpy as np
@@ -24,6 +25,7 @@ from app.preprocessing import (  # noqa: E402
     normalize_text_v3,
     normalize_text_v3_tanya,
     normalize_text_v4,
+    normalize_text_v5,
 )
 from augment import augment_df  # noqa: E402
 
@@ -32,7 +34,9 @@ ap.add_argument("--data", type=Path, default=ROOT.parents[1] / "data-science" / 
 ap.add_argument("--train", default="intent_train.csv")
 ap.add_argument("--val", default="intent_validation.csv")
 ap.add_argument("--test", default="intent_test.csv")
-ap.add_argument("--compare-v3", action="store_true", help="Bandingkan v2 dan v3 dengan CV per skenario dan validasi.")
+perbandingan = ap.add_mutually_exclusive_group()
+perbandingan.add_argument("--compare-v3", action="store_true", help="Bandingkan v2 dan v3 dengan CV per skenario dan validasi.")
+perbandingan.add_argument("--compare-v5", action="store_true", help="Bandingkan v4 dan v5 dengan CV per skenario dan validasi.")
 ap.add_argument(
     "--maks-tanya", type=float, default=0.20,
     help="Batas porsi pesan yang boleh diminta konfirmasi saat memilih ambang (default 0.20).",
@@ -45,9 +49,10 @@ def baca(nama):
 
 
 train, val = baca(a.train), baca(a.val)
-if a.compare_v3:
+if a.compare_v3 or a.compare_v5:
+    versi_perbandingan = "v5" if a.compare_v5 else "v3"
     if any("group_id" not in data or data["group_id"].isna().any() for data in (train, val)):
-        ap.error("Data latih dan validasi memerlukan group_id untuk perbandingan v3.")
+        ap.error(f"Data latih dan validasi memerlukan group_id untuk perbandingan {versi_perbandingan}.")
     if not set(train["group_id"]).isdisjoint(val["group_id"]):
         ap.error("Skenario data latih dan validasi harus terpisah.")
 
@@ -114,11 +119,17 @@ for c in (3, 10, 30):
     VARIAN[f"v4 + char + aug + sublinear (C={c})"] = Konfigurasi(
         normalize_text_v4, ngram_karakter=True, augmentasi=True, C=c, sublinear_tf=True,
     )
+    VARIAN[f"v5 + char + aug + sublinear (C={c})"] = Konfigurasi(
+        normalize_text_v5, ngram_karakter=True, augmentasi=True, C=c, sublinear_tf=True,
+    )
 
 if a.compare_v3:
     VARIAN["v3 + char + augmentasi + token tanya"] = Konfigurasi(
         normalize_text_v3_tanya, ngram_karakter=True, augmentasi=True,
     )
+elif a.compare_v5:
+    baseline = VARIAN["v4 + char + aug (C=10)"]
+    VARIAN = {"v4": baseline, "v5": replace(baseline, normalisasi=normalize_text_v5)}
 
 
 def macro_f1_grouped_cv(data, konfigurasi, pembagian_cv):
@@ -168,14 +179,18 @@ def cetak_tabel_ambang(judul, conf, benar, ambang):
 def laporkan_prediksi(data, model, prediksi, split):
     proba = model.predict_proba(data["text"]).max(axis=1)
     print(f"\nLaporan per kelas ({split}):")
-    print(classification_report(data["intent"], prediksi, digits=3, zero_division=0))
+    print(classification_report(data["intent"], prediksi, digits=3, zero_division=0).rstrip())
     mask = (data["intent"] != prediksi).to_numpy()
     salah = data.loc[mask, ["id", "text", "intent"]].assign(
         prediksi=prediksi[mask], confidence=proba[mask].round(2),
     )
-    print(f"Salah prediksi: {len(salah)} dari {len(data)}")
+    print(f"\nSalah prediksi  {len(salah)} dari {len(data)}")
     if not salah.empty:
-        print(salah.to_string(index=False))
+        print("ID | Label asli -> Prediksi | Confidence")
+        lebar_pesan = min(get_terminal_size().columns, 80)
+        for pesan in salah.itertuples(index=False):
+            print(f"\n{pesan.id} | {pesan.intent} -> {pesan.prediksi} | {pesan.confidence:.2f}")
+            print(fill(pesan.text, width=lebar_pesan, initial_indent="  ", subsequent_indent="  "))
 
 
 pembagian_cv = []
@@ -184,8 +199,8 @@ if "group_id" in train and train.groupby("intent")["group_id"].nunique().min() >
     for seed in (42, 2026, 17):
         splitter = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=seed)
         pembagian_cv.append(list(splitter.split(train, train["intent"], train["group_id"])))
-if a.compare_v3 and not pembagian_cv:
-    ap.error(f"Perbandingan v3 memerlukan minimal {n_splits} skenario per kelas pada data latih.")
+if (a.compare_v3 or a.compare_v5) and not pembagian_cv:
+    ap.error(f"Perbandingan {versi_perbandingan} memerlukan minimal {n_splits} skenario per kelas pada data latih.")
 
 model_kandidat = {}
 prediksi_validasi = {}
@@ -220,20 +235,37 @@ if a.compare_v3:
     laporkan_prediksi(val, model_kandidat[terbaik], prediksi_validasi[terbaik], "validasi")
     sys.exit(0)
 
+if a.compare_v5:
+    label_asli = val["intent"].to_numpy()
+    kelas_transaksi = ["pemasukan", "pengeluaran"]
+    transaksi_asli = np.isin(label_asli, kelas_transaksi)
+
+    print("\nPerbandingan fitur arah uang (C=10)")
+    print(f"{'Varian':<6}  {'Macro F1 CV':>11}  {'Macro F1 val':>12}  {'Arah tertukar (val)':>19}")
+    for nama, prediksi in prediksi_validasi.items():
+        tertukar = transaksi_asli & np.isin(prediksi, kelas_transaksi) & (label_asli != prediksi)
+        print(f"{nama:<6}  {skor_cv[nama]:>11.3f}  {skor_validasi[nama]:>12.3f}  {tertukar.sum():>19}")
+
+    for nama, prediksi in prediksi_validasi.items():
+        laporkan_prediksi(val, model_kandidat[nama], prediksi, f"validasi {nama}")
+    sys.exit(0)
+
 model = latih(pd.concat([train, val], ignore_index=True), VARIAN[terbaik])
 
 test = baca(a.test)
-print("| Varian | Macro F1 grouped CV | Macro F1 validasi | Macro F1 uji (sebelum latih ulang) |")
-print("| :--- | ---: | ---: | ---: |")
+lebar_varian = max(map(len, model_kandidat))
+print("\nPerbandingan varian (Macro F1 sebelum latih ulang)")
+print(f"{'Varian':<{lebar_varian}}  {'CV grup':>7}  {'Validasi':>8}  {'Uji awal':>8}")
 for nama, kandidat in model_kandidat.items():
     cv = f"{skor_cv[nama]:.3f}" if nama in skor_cv else "-"
     skor_uji = f1_score(test["intent"], kandidat.predict(test["text"]), average="macro")
-    print(f"| {nama} | {cv} | {skor_validasi[nama]:.3f} | {skor_uji:.3f} |")
+    print(f"{nama:<{lebar_varian}}  {cv:>7}  {skor_validasi[nama]:>8.3f}  {skor_uji:>8.3f}")
 
 print("\nVarian terpilih (rata-rata grouped CV dan validasi):", terbaik)
 
 pred = model.predict(test["text"])
-print(f"\nMacro F1 model final pada data uji: {f1_score(test['intent'], pred, average='macro'):.3f}")
+print("\nEvaluasi model final pada data uji")
+print(f"Macro F1  {f1_score(test['intent'], pred, average='macro'):.3f}")
 laporkan_prediksi(test, model, pred, "uji model final")
 
 # Ambang konfirmasi: jika confidence tertinggi < tau, aplikasi meminta Pak Tommy memastikan intent.
