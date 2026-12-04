@@ -1,1 +1,197 @@
-Anjayyyy
+# Agentris Backend API (`apps/server`)
+
+Backend REST API untuk aplikasi **Agentris**, dibangun dengan **Node.js (ESM)**, **Express 5**, **Prisma ORM 7** (`@prisma/adapter-pg` + `pg`), **PostgreSQL**, dan **Joi**.
+
+---
+
+## 1. Struktur Project
+
+```text
+apps/server/
+├── prisma/
+│   ├── migrations/
+│   │   ├── 20261203094458_init/
+│   │   │   └── migration.sql        # DDL awal 8 tabel database
+│   │   └── migration_lock.toml      # Pengunci provider database (postgresql)
+│   └── schema.prisma                # Definisi model & relasi Prisma
+│
+├── src/
+│   ├── cache/                       # Modul caching (jika diperlukan)
+│   ├── exceptions/                  # Custom error classes (HTTP 4xx)
+│   │   ├── ClientError.js           # Base class exception
+│   │   ├── InvariantError.js        # 400 Bad Request / validasi
+│   │   ├── AuthenticationError.js   # 401 Unauthorized
+│   │   ├── AuthorizationError.js    # 403 Forbidden
+│   │   ├── NotFoundError.js         # 404 Not Found
+│   │   ├── ConflictError.js         # 409 Conflict
+│   │   └── index.js                 # Barrel export semua exception
+│   │
+│   ├── middlewares/
+│   │   ├── auth.js                  # Middleware autentikasi & otorisasi (JWT)
+│   │   ├── error.js                 # Global error handler Express
+│   │   └── validate.js              # Middleware validasi request berbasis Joi
+│   │
+│   ├── routes/
+│   │   └── index.js                 # Agregasi seluruh router service (/api)
+│   │
+│   ├── services/                    # Modul fitur berbasis domain
+│   │   ├── Authentication/          # Fitur autentikasi (auth)
+│   │   ├── Catatan/                 # Fitur pencatatan pemasukan & pengeluaran
+│   │   │   ├── controller/
+│   │   │   │   └── catatanController.js
+│   │   │   ├── repositories/
+│   │   │   │   └── catatanRepository.js
+│   │   │   ├── routes/
+│   │   │   │   └── index.js
+│   │   │   └── validation/
+│   │   │       └── schema.js
+│   │   ├── ChatBot/                 # Fitur asisten AI Chat
+│   │   ├── Menus/                   # Fitur manajemen katalog menu
+│   │   │   ├── controller/
+│   │   │   │   └── menuController.js
+│   │   │   ├── repositories/
+│   │   │   │   └── menuRepository.js
+│   │   │   ├── routes/
+│   │   │   │   └── index.js
+│   │   │   └── validation/
+│   │   │       └── schema.js
+│   │   └── Ulasan/                  # Fitur ulasan & sentimen pelanggan
+│   │
+│   ├── utils/
+│   │   ├── prisma.js                # Singleton PrismaClient dengan PrismaPg adapter
+│   │   └── response.js              # Template helper response JSON seragam
+│   │
+│   └── index.js                     # Entry point Express server
+│
+├── .env                             # Konfigurasi environment lokal (jangan di-commit)
+├── .gitignore
+├── package.json
+└── prisma.config.js                 # Konfigurasi Prisma CLI & datasource URL
+```
+
+### Peran Folder & Lapisan Arsitektur
+
+| Folder / Layer | Fungsi |
+| :--- | :--- |
+| `src/index.js` | Inisialisasi Express, middleware global (`cors`, `express.json`), mounting `/api`, dan `errorHandler`. |
+| `src/routes/index.js` | Menghubungkan seluruh route dari setiap folder di `src/services/`. |
+| `src/middlewares/` | Middleware lintas fitur (validasi Joi, autentikasi, dan penanganan error global). |
+| `src/exceptions/` | Kumpulan class error terstruktur agar controller cukup `throw new ...Error()` tanpa kirim manual `res.status()`. |
+| `src/utils/` | Utilitas bersama (`prisma.js` untuk koneksi DB, `response.js` untuk format JSON sukses/error). |
+| `prisma/` | Skema database (`schema.prisma`) dan riwayat migrasi SQL (`migrations/`). |
+
+Setiap fitur di `src/services/<NamaService>/` dibagi menjadi 4 lapisan:
+1. **`routes/index.js`** — Menentukan path HTTP, memasang middleware `validate(...)`, lalu meneruskan ke controller.
+2. **`validation/schema.js`** — Skema validasi payload **Joi**.
+3. **`controller/`** — Pelaksana alur bisnis: memproses input, memanggil repository, melempar exception bila ada kondisi gagal, dan mengirim response lewat `utils/response.js`.
+4. **`repositories/`** — Satu-satunya tempat melakukan query ke database menggunakan **Prisma Client**.
+
+---
+
+## 2. Prasyarat
+
+Pastikan perangkat sudah terpasang:
+- **Node.js (LTS)** & **npm**
+- **PostgreSQL** (lokal atau layanan cloud seperti Prisma Postgres / Supabase / Neon)
+
+---
+
+## 3. Cara Memulai (di Path `apps/server`)
+
+Semua perintah berikut dijalankan dari dalam direktori **`apps/server`**:
+
+### Langkah 1 — Masuk ke folder `apps/server` & install dependencies
+```bash
+cd apps/server
+npm install
+```
+
+### Langkah 2 — Siapkan file `.env`
+Buat atau lengkapi file `.env` di `apps/server/.env` dengan konfigurasi berikut:
+```env
+HOST=localhost
+PORT=3000
+
+DATABASE_URL_PRISMA="postgresql://USER:PASSWORD@HOST:5432/NAMA_DB?sslmode=require"
+```
+> **Catatan:** Jangan pernah melakukan `commit` file `.env` yang berisi kredensial/password asli ke Git.
+
+### Langkah 3 — Terapkan migrasi & generate Prisma Client
+Jalankan perintah berikut untuk membuat tabel di PostgreSQL sesuai riwayat di `prisma/migrations/` dan menyiapkan `@prisma/client`:
+```bash
+npm run prisma:deploy
+npm run prisma:generate
+```
+
+### Langkah 4 — Jalankan server
+- **Mode Development** (auto-reload dengan `nodemon`):
+  ```bash
+  npm run dev
+  ```
+- **Mode Production / Normal**:
+  ```bash
+  npm start
+  ```
+
+### Langkah 5 — Cek server aktif
+Buka `http://localhost:3000/` di browser atau Postman/cURL. Jika berhasil, server akan merespons:
+```json
+{
+  "status": "ok",
+  "message": "Agentris API is running"
+}
+```
+
+---
+
+## 4. Daftar Script (`package.json`)
+
+| Script | Perintah Asli | Kegunaan |
+| :--- | :--- | :--- |
+| `npm start` | `node src/index.js` | Menjalankan server Express secara normal. |
+| `npm run dev` | `nodemon src/index.js` | Menjalankan server dengan auto-reload saat file berubah. |
+| `npm run prisma:generate` | `prisma generate` | Membangun ulang `@prisma/client` sesuai isi `prisma/schema.prisma`. |
+| `npm run prisma:migrate` | `prisma migrate dev` | Membuat file migrasi baru saat development setelah mengubah `schema.prisma`. |
+| `npm run prisma:deploy` | `prisma migrate deploy` | Menerapkan migrasi yang sudah ada di `prisma/migrations/` ke database. |
+| `npm run prisma:studio` | `prisma studio` | Membuka antarmuka web lokal untuk melihat & mengelola isi tabel database. |
+
+---
+
+## 5. Endpoint yang Tersedia Saat Ini
+
+| Modul | Method | Endpoint | Keterangan |
+| :--- | :---: | :--- | :--- |
+| Health | `GET` | `/` | Cek status server aktif |
+| Catatan | `GET` | `/api/catatan` | Ambil gabungan transaksi pemasukan & pengeluaran + ringkasan balance |
+| Catatan | `GET` | `/api/penjualan` | Ambil daftar transaksi pemasukan |
+| Catatan | `POST` | `/api/penjualan` | Tambah catatan pemasukan (nota penjualan) |
+| Catatan | `GET` | `/api/pengeluaran` | Ambil daftar transaksi pengeluaran |
+| Catatan | `POST` | `/api/pengeluaran` | Tambah catatan pengeluaran (mendukung multi-item / `batchId`) |
+| Menus | `POST` | `/api/menus` | Tambah menu baru |
+| Menus | `GET` | `/api/menus` | Ambil semua menu (mendukung query `?search=`, `?kategori=`, `?aktif=`) |
+| Menus | `GET` | `/api/menus/name/:name` | Cari menu berdasarkan nama |
+| Menus | `GET` | `/api/menus/:id` | Ambil detail menu berdasarkan ID |
+| Menus | `PUT` | `/api/menus/:id` | Perbarui data menu berdasarkan ID |
+| Menus | `DELETE` | `/api/menus/:id` | Hapus menu berdasarkan ID |
+
+Untuk spesifikasi kontrak request/response lengkap dan skema tabel database, lihat dokumentasi utama:
+- [Kontrak API (`docs/API_CONTRACT.md`)](../../docs/API_CONTRACT.md)
+- [Skema Database (`docs/DATABASE_SCHEMA.md`)](../../docs/DATABASE_SCHEMA.md)
+
+---
+
+## 6. Alur Kerja Pengembangan & Prisma
+
+- **Setelah `git pull` perubahan terbaru:**
+  1. Jika `package.json` berubah: `npm install`
+  2. Sinkronkan migrasi database & client:
+     ```bash
+     npm run prisma:deploy
+     npm run prisma:generate
+     ```
+- **Jika mengubah struktur tabel di `prisma/schema.prisma`:**
+  ```bash
+  npm run prisma:migrate -- --name nama_perubahan
+  npm run prisma:generate
+  ```
+  Pastikan file `prisma/schema.prisma` dan seluruh folder `prisma/migrations/` ikut di-commit ke Git agar struktur database tim tetap seragam.
