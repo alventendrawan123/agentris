@@ -1,89 +1,149 @@
 {
+  "version": "V5",
+  "total_rows": 1290,
   "splits": {
     "train": {
-      "n": 1000,
+      "rows": 1000,
       "labels": {
         "positif": 500,
         "negatif": 500
       },
       "sources": {
-        "public_smsa": 800,
-        "synthetic": 200
-      }
+        "synthetic": 800,
+        "public_smsa": 200
+      },
+      "menu_mentions": {
+        "positif": 331,
+        "negatif": 300
+      },
+      "bandung_mentions": 0
     },
     "validation": {
-      "n": 100,
+      "rows": 100,
       "labels": {
-        "positif": 50,
-        "negatif": 50
+        "negatif": 50,
+        "positif": 50
       },
       "sources": {
         "public_smsa": 100
-      }
+      },
+      "menu_mentions": {
+        "positif": 2,
+        "negatif": 2
+      },
+      "bandung_mentions": 0
     },
     "test": {
-      "n": 100,
+      "rows": 100,
       "labels": {
-        "positif": 50,
-        "negatif": 50
+        "negatif": 50,
+        "positif": 50
       },
       "sources": {
         "public_smsa": 100
-      }
+      },
+      "menu_mentions": {
+        "positif": 2,
+        "negatif": 2
+      },
+      "bandung_mentions": 0
     },
     "external_test": {
-      "n": 50,
+      "rows": 50,
       "labels": {
         "positif": 49,
         "negatif": 1
       },
       "sources": {
-        "gofood": 7,
-        "google_maps": 43
-      }
+        "google_maps": 43,
+        "gofood": 7
+      },
+      "menu_mentions": {
+        "positif": 26,
+        "negatif": 0
+      },
+      "bandung_mentions": 0
     },
     "challenge_test": {
-      "n": 40,
+      "rows": 40,
       "labels": {
         "negatif": 20,
         "positif": 20
       },
       "sources": {
         "synthetic_challenge": 40
-      }
+      },
+      "menu_mentions": {
+        "positif": 3,
+        "negatif": 2
+      },
+      "bandung_mentions": 0
     }
   },
-  "checks": {
-    "unique_id": true,
-    "unique_group_id": true,
-    "unique_normalized_text": true,
-    "public_text_label_match_candidates": true,
-    "validation_test_public_only": true,
-    "external_actual_only": true,
-    "no_cross_split_char_similarity_ge_0_88": true
+  "duplicate_id": 0,
+  "duplicate_normalized_text": 0,
+  "group_ids_crossing_splits": 0,
+  "missing_text": 0,
+  "similarity": {
+    "method": "TF-IDF char ngrams 2–5, sublinear_tf=True, normalization NFKC lowercase punctuation to spaces",
+    "threshold": 0.88,
+    "max_cross_split": 0.5103538967104191,
+    "pass": true
   },
-  "max_char_cosine_by_split_pair": {
-    "train__validation": 0.46657580953818295,
-    "train__test": 0.3442910775461757,
-    "train__external_test": 0.3680910288111158,
-    "train__challenge_test": 0.4096040180316798,
-    "validation__test": 0.25832430476628226,
-    "validation__external_test": 0.29030043361250024,
-    "validation__challenge_test": 0.23585027355564742,
-    "test__external_test": 0.1960774673457553,
-    "test__challenge_test": 0.1870600299142512,
-    "external_test__challenge_test": 0.20498788536928503
+  "public_provenance_counts": {
+    "test": {
+      "full": 100
+    },
+    "train": {
+      "excerpt": 132,
+      "full": 68
+    },
+    "validation": {
+      "full": 100
+    }
   },
-  "threshold": 0.88,
-  "candidate_counts": {
-    "positive": 1100,
-    "negative": 700
+  "limitations": [
+    "Keyword filtering and source labels are not equivalent to complete manual semantic review.",
+    "High proportion of synthetic template variations in train; grouped by scenario.",
+    "Few public negative reviews mention exact target menu; challenge and real reviews remain separate.",
+    "No model training performed."
+  ],
+  "public_source_check": {
+    "candidate_1800": 390,
+    "prior_csv_only": 10
   },
-  "candidate_sha256": "ed30965a4495dbde875e31f12875d094684cbc6f1963f5b40fb27c86b1421a71",
-  "filter_exclusions": {
-    "weak_domain": 310,
-    "excluded_by_rules": 22
+  "public_excerpt_verbatim": true,
+  "input_sha256": {
+    "sentiment_train(3).csv": "78e36a52e758da522eaeb75cbe65e3a02dd7ffdaaecee5f8012723a20c21faa0",
+    "sentiment_validation(4).csv": "f0477000e94597b52336fd4fcb0801083cada76e551e8b6c24aba096f6b93a69",
+    "sentiment_test(4).csv": "c4c58ad741f7517a3b8f22c631672c5a2d1d972e1b610ea180794a7e91d9a0f1"
   },
-  "near_protected_removed_count": 0,
-  "manual_label_review": "pending; public source annotation preserved; automated domain screening only"
+  "output_sha256": {
+    "sentiment_external_test.csv": "2b6df0b5e0511a7376433f18c51104af7cf83a86c9c6ea1a04460e768fad6ff5",
+    "sentiment_challenge_test.csv": "8f9c50e141b58e6d23cf64b49121e7499a7d9b56812ce3d0c780ba9e8eda4442",
+    "sentiment_validation.csv": "03123b867b6115197a9c2e899afc674acb341d84b011b486d4429c046fe97b4e",
+    "sentiment_train.csv": "2fba691dd58b50f2473b66f25290474d68428e7de1bc7f4b591dbf101a60e95d",
+    "sentiment_test.csv": "4a63dec2f40bfad3cff5379c202b2e47539ef3537a5f590a74e48b3220e4b669"
+  },
+  "screened_terms": [
+    "Bandung",
+    "Jakarta",
+    "steak",
+    "pizza",
+    "sushi",
+    "pasta",
+    "hotel",
+    "bakso",
+    "sate",
+    "shabu",
+    "ramen",
+    "burger",
+    "kwetiaw",
+    "bakmie"
+  ],
+  "screened_term_matches": {
+    "train": 0,
+    "validation": 0,
+    "test": 0
+  }
 }

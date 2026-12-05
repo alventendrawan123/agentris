@@ -1,29 +1,25 @@
-# Pembagian dataset sentimen Agentris — v2
-
-Seed: 42. Total pengembangan 1.200; total termasuk pengujian tambahan 1.290.
+# Pembagian dataset sentimen Agentris V5
 
 | Split | Positif | Negatif | Publik | Sintetis | Aktual | Total |
-|---|---:|---:|---:|---:|---:|---:|
-| train | 500 | 500 | 800 | 200 | 0 | 1000 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| train | 500 | 500 | 200 | 800 | 0 | 1000 |
 | validation | 50 | 50 | 100 | 0 | 0 | 100 |
 | test | 50 | 50 | 100 | 0 | 0 | 100 |
 | external_test | 49 | 1 | 0 | 0 | 50 | 50 |
 | challenge_test | 20 | 20 | 0 | 40 | 0 | 40 |
-| Subtotal pengembangan | 600 | 600 | 1000 | 200 | 0 | 1200 |
-| Total | 669 | 621 | 1000 | 240 | 50 | 1290 |
+| Total | 669 | 621 | 400 | 840 | 50 | 1290 |
 
 ## Metode
 
-1. Ambil sumber SmSA dari tiga split asli melalui GitHub. Saring label biner dan kata kunci kuliner, hilangkan kemungkinan kontak/tautan dan duplikasi teks; simpan 1.100 kandidat positif dan 700 kandidat negatif.
-2. Saring kembali domain menggunakan konteks makanan/tempat makan dan kata evaluatif. Beri prioritas konteks kuliner yang lebih kuat. Pemeriksaan ini otomatis, tidak menjamin semua teks relevan atau labelnya sempurna.
-3. Setelah penyaringan, tersedia 966 positif dan 502 negatif. Pilih 500 per kelas dengan prioritas domain dan seed 42. Lakukan deduplikasi teks normalisasi dan pengelompokan kemiripan karakter sebelum split.
-4. Dari 1.000 data publik, tempatkan 800 ke train, 100 ke validation, 100 ke test secara berimbang. Ini split khusus Agentris, bukan benchmark resmi IndoNLU.
-5. Tambahkan 200 ulasan sintetis hanya pada train. External dan challenge dipertahankan terpisah, tidak digunakan untuk pemilihan model.
+1. Seleksi ulasan publik utuh untuk validation/test, masing-masing 50 per kelas, 2 per kelas menyebut istilah menu sasaran/terkait. Ulasan umum relevan mengisi sisanya; tidak ada sintetis. Rekaman dari validation/test input terbaru tidak dipindahkan ke train.
+2. Seleksi 100 ulasan publik per kelas untuk train; 68 utuh dan 132 kutipan kontigu asli. Lihat `public_provenance.csv`. Tambahkan 400 sintetis per kelas; keluarga template dikelompokkan dan berada di train saja. Urutan diacak dengan seed 42.
+3. Pertahankan external/challenge test dan catatan eksklusi versi sebelumnya.
+4. Periksa kolom, ID, teks normalisasi, pemisahan group_id, sumber dan label, serta kemiripan antarsplit.
 
 ## Validasi
 
-- ID, group_id, teks setelah normalisasi unik. Label dan split sesuai skema. Seluruh teks/label publik cocok dengan kandidat yang diambil dari sumber.
-- Pemeriksaan character n-gram cosine (2–5) memakai ambang 0,88. Skor maksimum antarsplit: 0.4666. Ini bukan jaminan bebas parafrasa semantik.
-- Review manual domain/label dan verifikasi transkripsi GoFood masih diperlukan sebelum serah terima final.
-- External test 49 positif/1 negatif, tanpa penyeimbangan; challenge test 20 positif/20 negatif hanya untuk robustness.
-- Jika menggunakan test untuk memperbaiki model, siapkan set uji baru yang independen.
+- Tidak ada ID atau teks normalisasi ganda; group_id tidak tersebar ke split lain. Group ID dapat berulang dalam train untuk keluarga skenario sintetis.
+- Maksimum cosine similarity antarsplit: 0.5104, ambang 0,88, TF-IDF char n-gram 2–5, sublinear_tf=True, NFKC/lowercase/punctuation-to-space.
+- Pemeriksaan kata kunci: train 631 ulasan menyebut menu terkait (positif 331, negatif 300); validation/test masing-masing 4 (2/2). Tidak ditemukan Bandung atau istilah yang tercantum di screened_terms pada tiga CSV.
+- Tidak ada perubahan jumlah atau skema. Komposisi publik:sintetis train berubah dari 600:400 ke 200:800 karena filter lebih ketat. Ini meningkatkan relevansi tetapi meningkatkan risiko bias sintetis; wajib tinjau label dan kutipan serta uji baseline publik.
+- Sumber teks/label dicocokkan terhadap kandidat lokal dan CSV sebelumnya, bukan pemeriksaan seluruh korpus ulang. Validasi bukan jaminan bebas kebocoran semantik. Model belum dilatih.
