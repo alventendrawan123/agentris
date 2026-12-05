@@ -1,0 +1,89 @@
+{
+  "splits": {
+    "train": {
+      "n": 1000,
+      "labels": {
+        "positif": 500,
+        "negatif": 500
+      },
+      "sources": {
+        "public_smsa": 800,
+        "synthetic": 200
+      }
+    },
+    "validation": {
+      "n": 100,
+      "labels": {
+        "positif": 50,
+        "negatif": 50
+      },
+      "sources": {
+        "public_smsa": 100
+      }
+    },
+    "test": {
+      "n": 100,
+      "labels": {
+        "positif": 50,
+        "negatif": 50
+      },
+      "sources": {
+        "public_smsa": 100
+      }
+    },
+    "external_test": {
+      "n": 50,
+      "labels": {
+        "positif": 49,
+        "negatif": 1
+      },
+      "sources": {
+        "gofood": 7,
+        "google_maps": 43
+      }
+    },
+    "challenge_test": {
+      "n": 40,
+      "labels": {
+        "negatif": 20,
+        "positif": 20
+      },
+      "sources": {
+        "synthetic_challenge": 40
+      }
+    }
+  },
+  "checks": {
+    "unique_id": true,
+    "unique_group_id": true,
+    "unique_normalized_text": true,
+    "public_text_label_match_candidates": true,
+    "validation_test_public_only": true,
+    "external_actual_only": true,
+    "no_cross_split_char_similarity_ge_0_88": true
+  },
+  "max_char_cosine_by_split_pair": {
+    "train__validation": 0.46657580953818295,
+    "train__test": 0.3442910775461757,
+    "train__external_test": 0.3680910288111158,
+    "train__challenge_test": 0.4096040180316798,
+    "validation__test": 0.25832430476628226,
+    "validation__external_test": 0.29030043361250024,
+    "validation__challenge_test": 0.23585027355564742,
+    "test__external_test": 0.1960774673457553,
+    "test__challenge_test": 0.1870600299142512,
+    "external_test__challenge_test": 0.20498788536928503
+  },
+  "threshold": 0.88,
+  "candidate_counts": {
+    "positive": 1100,
+    "negative": 700
+  },
+  "candidate_sha256": "ed30965a4495dbde875e31f12875d094684cbc6f1963f5b40fb27c86b1421a71",
+  "filter_exclusions": {
+    "weak_domain": 310,
+    "excluded_by_rules": 22
+  },
+  "near_protected_removed_count": 0,
+  "manual_label_review": "pending; public source annotation preserved; automated domain screening only"
+}
