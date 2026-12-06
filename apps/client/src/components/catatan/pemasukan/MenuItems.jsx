@@ -18,7 +18,7 @@ function MenuItems({ items = [], onAdd }) {
           <Menu
             key={item.id}
             name={item.name}
-            price={item.price}
+            price={item.price} 
             image={item.image}
             showImage={hasAnyImage}
             onAdd={() => onAdd?.(item.id)}
