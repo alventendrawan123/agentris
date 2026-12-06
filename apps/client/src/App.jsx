@@ -1,16 +1,30 @@
 import { Route, Routes } from 'react-router-dom'
+import GuestRoute from './components/auth/GuestRoute'
+import ProtectedRoute from './components/auth/ProtectedRoute'
 import Catatan from './pages/Catatan'
 import Dashboard from './pages/Dashboard'
+import Login from './pages/Login'
+import NotFound from './pages/NotFound'
+import Registration from './pages/Registration'
 import Riwayat from './pages/Riwayat'
 import Ulasan from './pages/Ulasan'
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Dashboard />} />
-      <Route path="/catat" element={<Catatan />} />
-      <Route path="/riwayat" element={<Riwayat />} />
-      <Route path="/ulasan" element={<Ulasan />} />
+      <Route element={<GuestRoute />}>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Registration />} />
+      </Route>
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/catat" element={<Catatan />} />
+        <Route path="/riwayat" element={<Riwayat />} />
+        <Route path="/ulasan" element={<Ulasan />} />
+      </Route>
+
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

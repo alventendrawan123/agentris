@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import AccountActions from '@/components/auth/AccountActions'
 import PillBar from '@/components/common/PillBar'
 
 const NAV_ITEMS = [
@@ -8,7 +9,7 @@ const NAV_ITEMS = [
   { label: 'Ulasan', to: '/ulasan' },
 ]
 
-function Navigation({ initials = 'AT' }) {
+function Navigation() {
   return (
     <header className="w-full px-4 py-4 sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
@@ -20,13 +21,9 @@ function Navigation({ initials = 'AT' }) {
             AGENTRIS
           </Link>
 
-          <span
-            aria-label="Profil Pak Tommy"
-            title="Pak Tommy"
-            className="grid h-10 w-10 place-items-center rounded-full bg-foreground text-sm font-semibold text-background select-none md:hidden"
-          >
-            {initials}
-          </span>
+          <div className="md:hidden">
+            <AccountActions />
+          </div>
         </div>
 
         <div className="flex justify-center">
@@ -34,13 +31,7 @@ function Navigation({ initials = 'AT' }) {
         </div>
 
         <div className="hidden justify-end md:flex">
-          <span
-            aria-label="Profil Pak Tommy"
-            title="Pak Tommy"
-            className="grid h-10 w-10 place-items-center rounded-full bg-foreground text-sm font-semibold text-background select-none"
-          >
-            {initials}
-          </span>
+          <AccountActions />
         </div>
       </div>
     </header>
