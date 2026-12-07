@@ -1,23 +1,88 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import {
+  deleteExpenseRecord,
+  deleteIncomeNotaRecord,
+  updateExpenseRecord,
+  updateIncomeNotaRecord,
+  useTransactionsData,
+} from '@/lib/mockStore'
 import { getShiftedLocalDate, getTodayLocalDate } from '@/utils/date'
-import { SAMPLE_TRANSACTIONS } from '@/utils/dummyData'
 import { filterItemsByPeriod } from '@/utils/periodFilter'
 import { computeBalance } from '@/utils/transactionStats'
 
+function sortByDateDesc(a, b) {
+  return (
+    b.tanggal.localeCompare(a.tanggal) ||
+    (b.jam ?? '').localeCompare(a.jam ?? '') ||
+    (b.transaksiId || b.id || '').localeCompare(a.transaksiId || a.id || '')
+  )
+}
+
+function buildNotaEntries(transactions = []) {
+  const incomeMap = new Map()
+  const expenses = []
+
+  transactions.forEach((row) => {
+    if (row.tipe === 'pemasukan') {
+      const notaId = row.transaksiId || row.id
+      if (!incomeMap.has(notaId)) {
+        incomeMap.set(notaId, {
+          id: notaId,
+          transaksiId: notaId,
+          tanggal: row.tanggal,
+          jam: row.jam || '',
+          namaPembeli: row.namaPembeli || 'Umum',
+          tipe: 'pemasukan',
+          totalHarga: 0,
+          jumlah: 0,
+          items: [],
+        })
+      }
+      const nota = incomeMap.get(notaId)
+      nota.totalHarga += row.totalHarga
+      nota.jumlah += row.jumlah
+      nota.items.push(row)
+    } else {
+      expenses.push({
+        ...row,
+        transaksiId: row.transaksiId || row.id,
+        items: [row],
+      })
+    }
+  })
+
+  const incomeNotas = Array.from(incomeMap.values()).map((nota) => {
+    const names = nota.items.map((item) => item.namaItem)
+    const preview =
+      names.length <= 2
+        ? names.join(', ')
+        : `${names.slice(0, 2).join(', ')} (+${names.length - 2})`
+    return {
+      ...nota,
+      namaItem: preview,
+    }
+  })
+
+  return [...incomeNotas, ...expenses].sort(sortByDateDesc)
+}
+
 export function useRiwayat() {
+  const allTransactions = useTransactionsData()
   const [period, setPeriod] = useState('bulan')
   const [typeFilter, setTypeFilter] = useState('semua')
+  const [viewMode, setViewMode] = useState('nota')
+  const [searchQuery, setSearchQuery] = useState('')
   const [startDate, setStartDate] = useState(() => getShiftedLocalDate(29))
   const [endDate, setEndDate] = useState(getTodayLocalDate)
 
   const periodTransactions = useMemo(
     () =>
-      filterItemsByPeriod(SAMPLE_TRANSACTIONS, {
+      filterItemsByPeriod(allTransactions, {
         period,
         startDate,
         endDate,
       }),
-    [period, startDate, endDate],
+    [allTransactions, period, startDate, endDate],
   )
 
   const balance = useMemo(
@@ -25,21 +90,113 @@ export function useRiwayat() {
     [periodTransactions],
   )
 
-  const filteredTransactions = useMemo(() => {
+  const typeFiltered = useMemo(() => {
     if (typeFilter === 'semua') return periodTransactions
     return periodTransactions.filter((item) => item.tipe === typeFilter)
   }, [periodTransactions, typeFilter])
+
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    const matched = query
+      ? typeFiltered.filter((row) => {
+          const item = (row.namaItem || '').toLowerCase()
+          const nota = (row.transaksiId || row.id || '').toLowerCase()
+          const buyer = (row.namaPembeli || '').toLowerCase()
+          const note = (row.keterangan || '').toLowerCase()
+          return (
+            item.includes(query) ||
+            nota.includes(query) ||
+            buyer.includes(query) ||
+            note.includes(query)
+          )
+        })
+      : typeFiltered
+
+    return [...matched].sort(sortByDateDesc)
+  }, [typeFiltered, searchQuery])
+
+  const groupedNotas = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    const allNotas = buildNotaEntries(typeFiltered)
+    if (!query) return allNotas
+
+    return allNotas.filter((entry) => {
+      const code = (entry.transaksiId || entry.id || '').toLowerCase()
+      const buyer = (entry.namaPembeli || '').toLowerCase()
+      const note = (entry.keterangan || '').toLowerCase()
+      const itemMatch = entry.items.some((sub) =>
+        (sub.namaItem || '').toLowerCase().includes(query),
+      )
+      return (
+        code.includes(query) ||
+        buyer.includes(query) ||
+        note.includes(query) ||
+        itemMatch
+      )
+    })
+  }, [typeFiltered, searchQuery])
+
+  const transactions = viewMode === 'nota' ? groupedNotas : filteredItems
+
+  // Ambil seluruh item satu nota dari data penuh (bukan hasil filter) saat akan diedit
+  const getEditableTransaction = useCallback(
+    (row) => {
+      if (!row) return null
+      if (row.tipe === 'pengeluaran') {
+        const latest = allTransactions.find(
+          (item) => item.tipe === 'pengeluaran' && item.id === row.id,
+        )
+        return latest ? { ...latest } : { ...row }
+      }
+
+      const notaId = row.transaksiId || row.id
+      const notaItems = allTransactions.filter(
+        (item) =>
+          item.tipe === 'pemasukan' && (item.transaksiId || item.id) === notaId,
+      )
+      if (notaItems.length === 0) return null
+
+      return {
+        tipe: 'pemasukan',
+        transaksiId: notaId,
+        tanggal: notaItems[0].tanggal,
+        jam: notaItems[0].jam || '',
+        namaPembeli: notaItems[0].namaPembeli || 'Umum',
+        highlightItemId: row.items ? null : row.id,
+        items: notaItems.map((item) => ({
+          id: item.id,
+          namaItem: item.namaItem,
+          jumlah: item.jumlah,
+          hargaSatuan:
+            item.hargaSatuan ??
+            (item.jumlah > 0
+              ? Math.round(item.totalHarga / item.jumlah)
+              : item.totalHarga),
+        })),
+      }
+    },
+    [allTransactions],
+  )
 
   return {
     period,
     setPeriod,
     typeFilter,
     setTypeFilter,
+    viewMode,
+    setViewMode,
+    searchQuery,
+    setSearchQuery,
     startDate,
     setStartDate,
     endDate,
     setEndDate,
     balance,
-    transactions: filteredTransactions,
+    transactions,
+    getEditableTransaction,
+    updateIncomeNota: updateIncomeNotaRecord,
+    deleteIncomeNota: deleteIncomeNotaRecord,
+    updateExpense: updateExpenseRecord,
+    deleteExpense: deleteExpenseRecord,
   }
 }

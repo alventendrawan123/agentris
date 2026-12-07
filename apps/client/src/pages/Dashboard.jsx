@@ -22,6 +22,7 @@ function Dashboard() {
     endDate,
     setEndDate,
     balance,
+    highlights,
     chartData,
     chartType,
     topMenus,
@@ -62,7 +63,11 @@ function Dashboard() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <RevenueChart data={chartData} chartType={chartType} />
+          <RevenueChart
+            data={chartData}
+            chartType={chartType}
+            highlights={highlights}
+          />
         </div>
 
         <div className="lg:col-span-1">

@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 
 const BASE_ITEM_CLASS =
-  'rounded-full px-5 py-2.5 text-sm font-medium leading-tight transition-colors sm:text-base cursor-pointer'
+  'whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium leading-tight transition-colors sm:px-5 sm:py-2.5 sm:text-base cursor-pointer'
 const ACTIVE_ITEM_CLASS = 'bg-foreground text-background'
 const INACTIVE_ITEM_CLASS = 'text-muted-foreground hover:text-foreground'
 
@@ -18,7 +18,7 @@ function PillBar({
     return (
       <nav
         aria-label={ariaLabel}
-        className={`inline-flex items-center gap-1.5 rounded-full bg-secondary p-1.5 select-none ${className}`}
+        className={`inline-flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-full bg-secondary p-1.5 select-none sm:gap-1.5 ${className}`}
       >
         {items.map(({ label, to, end }) => (
           <NavLink

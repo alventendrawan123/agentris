@@ -13,12 +13,17 @@ import {
   getTodayLocalDate,
   parseLocalDate,
 } from '@/utils/date'
-import { SAMPLE_REVIEWS, SAMPLE_TRANSACTIONS } from '@/utils/dummyData'
+import { useTransactionsData } from '@/lib/mockStore'
+import { SAMPLE_REVIEWS } from '@/utils/dummyData'
 import {
   filterItemsByPeriod,
   resolvePeriodBounds,
 } from '@/utils/periodFilter'
-import { computeBalance, computeTopMenus } from '@/utils/transactionStats'
+import {
+  computeBalance,
+  computeTopMenus,
+  computeTransactionHighlights,
+} from '@/utils/transactionStats'
 
 function getDayCount(startStr, endStr) {
   const start = parseLocalDate(startStr)
@@ -28,22 +33,28 @@ function getDayCount(startStr, endStr) {
 }
 
 export function useDashboard() {
+  const transactions = useTransactionsData()
   const [period, setPeriod] = useState('minggu')
   const [startDate, setStartDate] = useState(() => getShiftedLocalDate(6))
   const [endDate, setEndDate] = useState(getTodayLocalDate)
 
   const periodTransactions = useMemo(
     () =>
-      filterItemsByPeriod(SAMPLE_TRANSACTIONS, {
+      filterItemsByPeriod(transactions, {
         period,
         startDate,
         endDate,
       }),
-    [period, startDate, endDate],
+    [transactions, period, startDate, endDate],
   )
 
   const balance = useMemo(
     () => computeBalance(periodTransactions),
+    [periodTransactions],
+  )
+
+  const highlights = useMemo(
+    () => computeTransactionHighlights(periodTransactions),
     [periodTransactions],
   )
 
@@ -220,9 +231,7 @@ export function useDashboard() {
     const negatif = filtered.filter((r) => r.sentimen === 'negatif').length
 
     const positifPct = total > 0 ? Math.round((positif / total) * 100) : 0
-    const negatifPct = total > 0 ? Math.round((negatif / total) * 100) : 0
-    const netralPct =
-      total > 0 ? Math.max(0, 100 - positifPct - negatifPct) : 0
+    const negatifPct = total > 0 ? 100 - positifPct : 0
 
     return {
       total,
@@ -230,7 +239,6 @@ export function useDashboard() {
       negatif,
       positifPct,
       negatifPct,
-      netralPct,
     }
   }, [period, startDate, endDate])
 
@@ -242,6 +250,7 @@ export function useDashboard() {
     endDate,
     setEndDate,
     balance,
+    highlights,
     chartData: chart.data,
     chartType: chart.type,
     topMenus,

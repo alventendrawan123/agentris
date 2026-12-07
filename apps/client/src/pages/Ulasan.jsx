@@ -1,7 +1,177 @@
+import { useState } from 'react'
+import { Calendar, Plus } from 'lucide-react'
+import Alert from '@/components/common/Alert'
+import DateRangeFilter from '@/components/common/DateRangeFilter'
+import DropdownSelect from '@/components/common/DropdownSelect'
+import PageHeader from '@/components/common/PageHeader'
 import PageLayout from '@/components/layout/PageLayout'
+import AddReviewModal from '@/components/ulasan/AddReviewModal'
+import DeleteReviewDialog from '@/components/ulasan/DeleteReviewDialog'
+import RatingSummary from '@/components/ulasan/RatingSummary'
+import ReviewList from '@/components/ulasan/ReviewList'
+import ReviewStats from '@/components/ulasan/ReviewStats'
+import { useAlert } from '@/hooks/useAlert'
+import { useAuth } from '@/hooks/useAuth'
+import { useUlasan } from '@/hooks/useUlasan'
+import { AUTH_GUARD_DISABLED } from '@/lib/authConfig'
+import { PERIOD_OPTIONS } from '@/utils/periodFilter'
+
+const SENTIMENT_LABELS = {
+  positif: 'Positif',
+  negatif: 'Negatif',
+}
 
 function Ulasan() {
-  return <PageLayout />
+  const { user } = useAuth()
+  const { alert, showSuccess, clearAlert } = useAlert()
+  const [isAddOpen, setIsAddOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState(null)
+
+  const {
+    period,
+    setPeriod,
+    startDate,
+    setStartDate,
+    endDate,
+    setEndDate,
+    sentimentFilter,
+    setSentimentFilter,
+    toggleSentimentFilter,
+    sourceFilter,
+    setSourceFilter,
+    ratingFilter,
+    setRatingFilter,
+    toggleRatingFilter,
+    searchQuery,
+    setSearchQuery,
+    hasActiveFilters,
+    resetFilters,
+    summary,
+    reviews,
+    addReview,
+    deleteReview,
+  } = useUlasan()
+
+  const canDelete = AUTH_GUARD_DISABLED ? true : user?.role === 'owner'
+
+  const handleAddReview = (payload) => {
+    const created = addReview(payload)
+    setIsAddOpen(false)
+    showSuccess(
+      `Ulasan ditambahkan (Sentimen: ${SENTIMENT_LABELS[created.sentimen] ?? created.sentimen})`,
+    )
+  }
+
+  const handleConfirmDelete = (id) => {
+    deleteReview(id)
+    setPendingDelete(null)
+    showSuccess('Ulasan berhasil dihapus')
+  }
+
+  return (
+    <PageLayout
+      overlay={
+        <>
+          {alert && (
+            <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2">
+              <Alert
+                type={alert.type}
+                message={alert.message}
+                onClose={clearAlert}
+                className="shadow-lg"
+              />
+            </div>
+          )}
+
+          {isAddOpen && (
+            <AddReviewModal
+              onClose={() => setIsAddOpen(false)}
+              onSubmit={handleAddReview}
+            />
+          )}
+
+          <DeleteReviewDialog
+            review={pendingDelete}
+            onCancel={() => setPendingDelete(null)}
+            onConfirm={handleConfirmDelete}
+          />
+        </>
+      }
+    >
+      <PageHeader
+        title="Ulasan"
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <DropdownSelect
+              value={period}
+              onChange={setPeriod}
+              options={PERIOD_OPTIONS}
+              ariaLabel="Filter periode ulasan"
+              icon={<Calendar className="h-4 w-4" />}
+            />
+
+            <button
+              type="button"
+              onClick={() => setIsAddOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:text-base cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Tambah Ulasan</span>
+            </button>
+          </div>
+        }
+      >
+        {period === 'custom' && (
+          <DateRangeFilter
+            idPrefix="ulasan"
+            startDate={startDate}
+            endDate={endDate}
+            onStartDateChange={setStartDate}
+            onEndDateChange={setEndDate}
+          />
+        )}
+      </PageHeader>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <RatingSummary
+            averageRating={summary.averageRating}
+            total={summary.total}
+            ratedCount={summary.ratedCount}
+            unratedCount={summary.unratedCount}
+            distribution={summary.ratingDistribution}
+            activeStar={ratingFilter}
+            onSelectStar={toggleRatingFilter}
+          />
+        </div>
+
+        <div className="lg:col-span-7">
+          <ReviewStats
+            summary={summary}
+            activeSentiment={sentimentFilter}
+            onToggleSentiment={toggleSentimentFilter}
+          />
+        </div>
+      </div>
+
+      <ReviewList
+        reviews={reviews}
+        summary={summary}
+        sentimentFilter={sentimentFilter}
+        onSentimentFilterChange={setSentimentFilter}
+        sourceFilter={sourceFilter}
+        onSourceFilterChange={setSourceFilter}
+        ratingFilter={ratingFilter}
+        onClearRatingFilter={() => setRatingFilter(null)}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        canDelete={canDelete}
+        onRequestDelete={setPendingDelete}
+      />
+    </PageLayout>
+  )
 }
 
 export default Ulasan

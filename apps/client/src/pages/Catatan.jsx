@@ -6,6 +6,7 @@ import PageHeader from '@/components/common/PageHeader'
 import PillBar from '@/components/common/PillBar'
 import PageLayout from '@/components/layout/PageLayout'
 import { useAlert } from '@/hooks/useAlert'
+import { addExpenseBatchRecord, addIncomeNotaRecord } from '@/lib/mockStore'
 
 const CATATAN_TABS = [
   { label: 'Pemasukan', value: 'pemasukan' },
@@ -27,7 +28,8 @@ function Catatan() {
       return
     }
 
-    showSuccess('Pesanan berhasil')
+    addIncomeNotaRecord(result.data)
+    showSuccess('Pesanan berhasil disimpan')
   }
 
   const handleAddExpense = (result) => {
@@ -36,7 +38,8 @@ function Catatan() {
       return
     }
 
-    showSuccess('Pengeluaran berhasil')
+    addExpenseBatchRecord(result.data)
+    showSuccess('Pengeluaran berhasil disimpan')
   }
 
   return (
