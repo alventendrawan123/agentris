@@ -5,10 +5,11 @@ import routes from './routes/index.js'
 import errorHandler from './middlewares/error.js'
 
 const app = express()
-const HOST = process.env.HOST
+const HOST = process.env.HOST || 'localhost'
 const PORT = process.env.PORT || 3000
+const CLIENT_URL = process.env.CLIENT_URL
 
-app.use(cors())
+app.use(cors(CLIENT_URL ? { origin: CLIENT_URL, credentials: true } : undefined))
 app.use(express.json())
 
 app.get('/', (req, res) => {

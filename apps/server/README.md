@@ -46,6 +46,7 @@ apps/server/
 │   │   │   └── validation/
 │   │   │       └── schema.js
 │   │   ├── ChatBot/                 # Fitur asisten AI Chat
+│   │   ├── Dashboard/               # Fitur ringkasan dashboard & riwayat
 │   │   ├── Menus/                   # Fitur manajemen katalog menu
 │   │   │   ├── controller/
 │   │   │   │   └── menuController.js
@@ -64,6 +65,7 @@ apps/server/
 │   └── index.js                     # Entry point Express server
 │
 ├── .env                             # Konfigurasi environment lokal (jangan di-commit)
+├── .env.example                     # Template variabel environment
 ├── .gitignore
 ├── package.json
 └── prisma.config.js                 # Konfigurasi Prisma CLI & datasource URL
@@ -81,10 +83,12 @@ apps/server/
 | `prisma/` | Skema database (`schema.prisma`) dan riwayat migrasi SQL (`migrations/`). |
 
 Setiap fitur di `src/services/<NamaService>/` dibagi menjadi 4 lapisan:
-1. **`routes/index.js`** — Menentukan path HTTP, memasang middleware `validate(...)`, lalu meneruskan ke controller.
+1. **`routes/index.js`** — Menentukan path HTTP, memasang middleware `authenticate`/`authorize`/`validate(...)`, lalu meneruskan ke controller.
 2. **`validation/schema.js`** — Skema validasi payload **Joi**.
 3. **`controller/`** — Pelaksana alur bisnis: memproses input, memanggil repository, melempar exception bila ada kondisi gagal, dan mengirim response lewat `utils/response.js`.
 4. **`repositories/`** — Satu-satunya tempat melakukan query ke database menggunakan **Prisma Client**.
+
+> **Aturan Kolaborasi:** Setiap fitur backend baru **wajib** mengikuti pola 4 lapisan di `src/services/<NamaService>/` dan didaftarkan di `src/routes/index.js`. Lihat batas arsitektur lengkap di [Panduan Memulai (`docs/START.md`)](../../docs/START.md).
 
 ---
 
@@ -107,12 +111,19 @@ npm install
 ```
 
 ### Langkah 2 — Siapkan file `.env`
-Buat atau lengkapi file `.env` di `apps/server/.env` dengan konfigurasi berikut:
+Salin file `.env.example` menjadi `apps/server/.env`, lalu sesuaikan nilainya:
 ```env
 HOST=localhost
 PORT=3000
+CLIENT_URL=http://localhost:5173
+AI_SERVICE_URL=http://localhost:8000
 
 DATABASE_URL_PRISMA="postgresql://USER:PASSWORD@HOST:5432/NAMA_DB?sslmode=require"
+
+JWT_ACCESS_SECRET=ganti_dengan_secret_access_token_acak
+JWT_REFRESH_SECRET=ganti_dengan_secret_refresh_token_acak
+JWT_ACCESS_EXPIRES_IN=1h
+JWT_REFRESH_EXPIRES_IN=7d
 ```
 > **Catatan:** Jangan pernah melakukan `commit` file `.env` yang berisi kredensial/password asli ke Git.
 

@@ -7,12 +7,8 @@ const validate = (schema, property = 'body') => (req, res, next) => {
   })
 
   if (error) {
-    const errors = error.details.map((detail) => ({
-      field: detail.path.join('.'),
-      message: detail.message,
-    }))
-
-    return next(new InvariantError('Validasi input gagal', errors))
+    const message = error.details.map((detail) => detail.message).join('; ')
+    return next(new InvariantError(message || 'Validasi input gagal'))
   }
 
   if (property === 'query') {

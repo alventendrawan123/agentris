@@ -13,9 +13,9 @@ export const authenticate = (req, res, next) => {
         return next(new AuthenticationError('Token autentikasi tidak valid'))
     }
 
-    const secret = process.env.ACCESS_TOKEN_KEY
+    const secret = process.env.JWT_ACCESS_SECRET
     if (!secret) {
-        return next(new Error('ACCESS_TOKEN_KEY belum dikonfigurasi di .env'))
+        return next(new Error('JWT_ACCESS_SECRET belum dikonfigurasi di .env'))
     }
 
     try {
