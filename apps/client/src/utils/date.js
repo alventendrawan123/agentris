@@ -31,6 +31,12 @@ const shortDateFormatter = new Intl.DateTimeFormat('id-ID', {
   month: 'short',
 })
 
+const mediumDateFormatter = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
 const fullDateFormatter = new Intl.DateTimeFormat('id-ID', {
   weekday: 'long',
   day: 'numeric',
@@ -54,6 +60,11 @@ const monthLongFormatter = new Intl.DateTimeFormat('id-ID', {
 export function formatShortDate(dateString) {
   const date = parseLocalDate(dateString)
   return date ? shortDateFormatter.format(date) : dateString
+}
+
+export function formatMediumDate(dateString) {
+  const date = parseLocalDate(dateString)
+  return date ? mediumDateFormatter.format(date) : dateString
 }
 
 export function formatFullDate(dateString) {

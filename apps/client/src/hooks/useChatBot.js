@@ -1,59 +1,89 @@
 import { useState } from 'react'
-import { buildAssistantResponse } from '@/utils/chatDemo'
+import { getErrorMessage } from '@/apis/axiosClient'
+import { confirmChatRequest, sendChatRequest } from '@/apis/chatApi'
+
+let messageSeq = 0
+const nextId = (prefix) => {
+  messageSeq += 1
+  return `${prefix}-${Date.now()}-${messageSeq}`
+}
+
+function getChatErrorMessage(error) {
+  if (error?.response?.status === 404) {
+    return 'Asisten AI belum aktif di server. Silakan catat transaksi lewat halaman Catatan.'
+  }
+  return getErrorMessage(error, 'Asisten sedang tidak dapat merespons.')
+}
 
 export function useChatBot() {
   const [isOpen, setIsOpen] = useState(false)
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState([])
+  const [isSending, setIsSending] = useState(false)
 
   const toggleOpen = () => setIsOpen((prev) => !prev)
   const close = () => setIsOpen(false)
 
-  const handleSend = (text) => {
-    const baseId = Date.now()
-    const assistantResponse = buildAssistantResponse(text)
+  const appendAssistant = (content, extra = {}) => {
+    setMessages((prev) => [
+      ...prev,
+      { id: nextId('assistant'), role: 'assistant', content, ...extra },
+    ])
+  }
+
+  const handleSend = async (text) => {
+    const trimmed = text.trim()
+    if (!trimmed || isSending) return
 
     setMessages((prev) => [
       ...prev,
-      { id: `user-${baseId}`, role: 'user', content: text },
-      {
-        id: `assistant-${baseId + 1}`,
-        role: 'assistant',
-        ...assistantResponse,
-      },
+      { id: nextId('user'), role: 'user', content: trimmed },
     ])
     setInput('')
+    setIsSending(true)
+
+    try {
+      const data = await sendChatRequest(trimmed)
+      appendAssistant(data.reply, {
+        confirmation: data.confirmation ?? null,
+      })
+    } catch (error) {
+      appendAssistant(getChatErrorMessage(error))
+    } finally {
+      setIsSending(false)
+    }
   }
 
-  const handleConfirmDecision = (messageId, approved) => {
+  const setConfirmationStatus = (messageId, status) => {
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId
+          ? { ...msg, confirmation: { ...msg.confirmation, status } }
+          : msg,
+      ),
+    )
+  }
+
+  const handleConfirmDecision = async (messageId, approved) => {
     const target = messages.find((msg) => msg.id === messageId)
     if (!target?.confirmation || target.confirmation.status !== 'pending') {
       return
     }
 
-    const nextStatus = approved ? 'approved' : 'rejected'
-    const followUpReply = approved
-      ? target.confirmation.approvedReply
-      : target.confirmation.rejectedReply
+    // Kunci tombol agar konfirmasi tidak terkirim dua kali.
+    setConfirmationStatus(messageId, 'processing')
 
-    setMessages((prev) => [
-      ...prev.map((msg) =>
-        msg.id === messageId
-          ? {
-              ...msg,
-              confirmation: {
-                ...msg.confirmation,
-                status: nextStatus,
-              },
-            }
-          : msg,
-      ),
-      {
-        id: `assistant-confirm-${Date.now()}`,
-        role: 'assistant',
-        content: followUpReply,
-      },
-    ])
+    try {
+      const data = await confirmChatRequest(
+        target.confirmation.actionId,
+        approved ? 'approved' : 'rejected',
+      )
+      setConfirmationStatus(messageId, data.status)
+      appendAssistant(data.reply)
+    } catch (error) {
+      setConfirmationStatus(messageId, 'pending')
+      appendAssistant(getChatErrorMessage(error))
+    }
   }
 
   return {
@@ -63,6 +93,7 @@ export function useChatBot() {
     input,
     setInput,
     messages,
+    isSending,
     handleSend,
     handleConfirmDecision,
   }

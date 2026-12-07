@@ -1,9 +1,15 @@
 import { Search as SearchIcon, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { handleInputChange } from '@/utils/handleInputChange'
 
-function Search({ value = '', onChange, placeholder = 'Cari menu...' }) {
+function Search({
+  value = '',
+  onChange,
+  placeholder = 'Cari menu...',
+  className = '',
+}) {
   return (
-    <div className="relative w-full sm:w-72 md:w-80">
+    <div className={cn('relative w-full sm:w-72 md:w-80', className)}>
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
       <input
         type="text"

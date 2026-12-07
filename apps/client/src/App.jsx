@@ -1,13 +1,15 @@
 import { Route, Routes } from 'react-router-dom'
-import GuestRoute from './components/auth/GuestRoute'
-import ProtectedRoute from './components/auth/ProtectedRoute'
-import Catatan from './pages/Catatan'
-import Dashboard from './pages/Dashboard'
-import Login from './pages/Login'
-import NotFound from './pages/NotFound'
-import Registration from './pages/Registration'
-import Riwayat from './pages/Riwayat'
-import Ulasan from './pages/Ulasan'
+import GuestRoute from '@/components/auth/GuestRoute'
+import OwnerRoute from '@/components/auth/OwnerRoute'
+import ProtectedRoute from '@/components/auth/ProtectedRoute'
+import Catatan from '@/pages/Catatan'
+import Dashboard from '@/pages/Dashboard'
+import Login from '@/pages/Login'
+import MenuPage from '@/pages/Menu'
+import NotFound from '@/pages/NotFound'
+import Registration from '@/pages/Registration'
+import Riwayat from '@/pages/Riwayat'
+import Ulasan from '@/pages/Ulasan'
 
 function App() {
   return (
@@ -22,6 +24,10 @@ function App() {
         <Route path="/catat" element={<Catatan />} />
         <Route path="/riwayat" element={<Riwayat />} />
         <Route path="/ulasan" element={<Ulasan />} />
+
+        <Route element={<OwnerRoute />}>
+          <Route path="/menu" element={<MenuPage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<NotFound />} />

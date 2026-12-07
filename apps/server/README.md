@@ -27,15 +27,19 @@ apps/server/
 │   │   └── index.js                 # Barrel export semua exception
 │   │
 │   ├── middlewares/
-│   │   ├── auth.js                  # Middleware autentikasi & otorisasi (JWT)
+│   │   ├── auth.js                  # authenticateToken (cek access token dari cookie/Bearer)
 │   │   ├── error.js                 # Global error handler Express
 │   │   └── validate.js              # Middleware validasi request berbasis Joi
 │   │
 │   ├── routes/
 │   │   └── index.js                 # Agregasi seluruh router service (/api)
 │   │
+│   ├── security/
+│   │   ├── cookieOptions.js         # Konfigurasi cookie HttpOnly accessToken & refreshToken
+│   │   └── tokenManager.js          # Generate & verifikasi JWT access/refresh token
+│   │
 │   ├── services/                    # Modul fitur berbasis domain
-│   │   ├── Authentication/          # Fitur autentikasi (auth)
+│   │   ├── Authentication/          # Fitur autentikasi sesi (login, refreshToken, logout)
 │   │   ├── Catatan/                 # Fitur pencatatan pemasukan & pengeluaran
 │   │   │   ├── controller/
 │   │   │   │   └── catatanController.js
@@ -46,6 +50,7 @@ apps/server/
 │   │   │   └── validation/
 │   │   │       └── schema.js
 │   │   ├── ChatBot/                 # Fitur asisten AI Chat
+│   │   ├── Dashboard/               # Fitur ringkasan dashboard & riwayat
 │   │   ├── Menus/                   # Fitur manajemen katalog menu
 │   │   │   ├── controller/
 │   │   │   │   └── menuController.js
@@ -55,7 +60,8 @@ apps/server/
 │   │   │   │   └── index.js
 │   │   │   └── validation/
 │   │   │       └── schema.js
-│   │   └── Ulasan/                  # Fitur ulasan & sentimen pelanggan
+│   │   ├── Ulasan/                  # Fitur ulasan & sentimen pelanggan
+│   │   └── Users/                   # Fitur akun pengguna (register & profil /auth/me)
 │   │
 │   ├── utils/
 │   │   ├── prisma.js                # Singleton PrismaClient dengan PrismaPg adapter
@@ -64,6 +70,7 @@ apps/server/
 │   └── index.js                     # Entry point Express server
 │
 ├── .env                             # Konfigurasi environment lokal (jangan di-commit)
+├── .env.example                     # Template variabel environment
 ├── .gitignore
 ├── package.json
 └── prisma.config.js                 # Konfigurasi Prisma CLI & datasource URL
@@ -75,16 +82,19 @@ apps/server/
 | :--- | :--- |
 | `src/index.js` | Inisialisasi Express, middleware global (`cors`, `express.json`), mounting `/api`, dan `errorHandler`. |
 | `src/routes/index.js` | Menghubungkan seluruh route dari setiap folder di `src/services/`. |
-| `src/middlewares/` | Middleware lintas fitur (validasi Joi, autentikasi, dan penanganan error global). |
+| `src/middlewares/` | Middleware lintas fitur (validasi Joi, `authenticateToken`, dan penanganan error global). |
+| `src/security/` | Pembuatan/verifikasi token JWT (`tokenManager.js`) dan konfigurasi cookie `HttpOnly` (`cookieOptions.js`). |
 | `src/exceptions/` | Kumpulan class error terstruktur agar controller cukup `throw new ...Error()` tanpa kirim manual `res.status()`. |
 | `src/utils/` | Utilitas bersama (`prisma.js` untuk koneksi DB, `response.js` untuk format JSON sukses/error). |
 | `prisma/` | Skema database (`schema.prisma`) dan riwayat migrasi SQL (`migrations/`). |
 
 Setiap fitur di `src/services/<NamaService>/` dibagi menjadi 4 lapisan:
-1. **`routes/index.js`** — Menentukan path HTTP, memasang middleware `validate(...)`, lalu meneruskan ke controller.
+1. **`routes/index.js`** — Menentukan path HTTP, memasang middleware `authenticateToken` dan `validate(...)`, lalu meneruskan ke controller.
 2. **`validation/schema.js`** — Skema validasi payload **Joi**.
 3. **`controller/`** — Pelaksana alur bisnis: memproses input, memanggil repository, melempar exception bila ada kondisi gagal, dan mengirim response lewat `utils/response.js`.
 4. **`repositories/`** — Satu-satunya tempat melakukan query ke database menggunakan **Prisma Client**.
+
+> **Aturan Kolaborasi:** Setiap fitur backend baru **wajib** mengikuti pola 4 lapisan di `src/services/<NamaService>/` dan didaftarkan di `src/routes/index.js`. Lihat batas arsitektur lengkap di [Panduan Memulai (`docs/START.md`)](../../docs/START.md).
 
 ---
 
@@ -107,12 +117,20 @@ npm install
 ```
 
 ### Langkah 2 — Siapkan file `.env`
-Buat atau lengkapi file `.env` di `apps/server/.env` dengan konfigurasi berikut:
+Salin file `.env.example` menjadi `apps/server/.env`, lalu sesuaikan nilainya:
 ```env
+NODE_ENV=development
 HOST=localhost
 PORT=3000
+CLIENT_URL=http://localhost:5173
+AI_SERVICE_URL=http://localhost:8000
 
 DATABASE_URL_PRISMA="postgresql://USER:PASSWORD@HOST:5432/NAMA_DB?sslmode=require"
+
+ACCESS_TOKEN_KEY=ganti_dengan_secret_access_token_acak
+REFRESH_TOKEN_KEY=ganti_dengan_secret_refresh_token_acak
+ACCESS_TOKEN_AGE=1h
+REFRESH_TOKEN_AGE=7d
 ```
 > **Catatan:** Jangan pernah melakukan `commit` file `.env` yang berisi kredensial/password asli ke Git.
 
@@ -162,17 +180,34 @@ Buka `http://localhost:3000/` di browser atau Postman/cURL. Jika berhasil, serve
 | Modul | Method | Endpoint | Keterangan |
 | :--- | :---: | :--- | :--- |
 | Health | `GET` | `/` | Cek status server aktif |
-| Catatan | `GET` | `/api/catatan` | Ambil gabungan transaksi pemasukan & pengeluaran + ringkasan balance |
-| Catatan | `GET` | `/api/penjualan` | Ambil daftar transaksi pemasukan |
-| Catatan | `POST` | `/api/penjualan` | Tambah catatan pemasukan (nota penjualan) |
-| Catatan | `GET` | `/api/pengeluaran` | Ambil daftar transaksi pengeluaran |
-| Catatan | `POST` | `/api/pengeluaran` | Tambah catatan pengeluaran (mendukung multi-item / `batchId`) |
-| Menus | `POST` | `/api/menus` | Tambah menu baru |
-| Menus | `GET` | `/api/menus` | Ambil semua menu (mendukung query `?search=`, `?kategori=`, `?aktif=`) |
+| Users | `POST` | `/api/auth/register` | Registrasi akun baru |
+| Auth | `POST` | `/api/auth/login` | Login & set cookie `HttpOnly` (`accessToken` + `refreshToken`) |
+| Auth | `POST` | `/api/auth/refresh` | Perbarui cookie `accessToken` memakai cookie `refreshToken` |
+| Auth | `POST` | `/api/auth/logout` | Cabut refresh token & hapus cookie sesi |
+| Users | `GET` | `/api/auth/me` | Ambil profil pengguna aktif (terproteksi `authenticateToken`) |
+| Catatan | `GET` | `/api/catatan` | Gabungan pemasukan & pengeluaran per item + `balance` (`?startDate=&endDate=&sumberData=`) |
+| Catatan | `GET` | `/api/penjualan` | Daftar nota pemasukan |
+| Catatan | `POST` | `/api/penjualan` | Tambah nota pemasukan (`namaPembeli`: Umum/GoFood/ShopeeFood) |
+| Catatan | `GET` | `/api/penjualan/:id` | Detail 1 nota |
+| Catatan | `PUT` | `/api/penjualan/:id` | Ubah nota (item lama pakai `idDetail`, item baru pakai `menuId`) |
+| Catatan | `DELETE` | `/api/penjualan/:id` | Hapus nota beserta detailnya |
+| Catatan | `GET` | `/api/pengeluaran` | Daftar pengeluaran |
+| Catatan | `POST` | `/api/pengeluaran` | Tambah pengeluaran multi-item (`kategori`: Umum/GoFood/ShopeeFood) |
+| Catatan | `PUT` | `/api/pengeluaran/:id` | Ubah 1 item pengeluaran |
+| Catatan | `DELETE` | `/api/pengeluaran/:id` | Hapus 1 item pengeluaran |
+| Menus | `GET` | `/api/menus` | Ambil semua menu (`?search=`, `?kategori=`, `?aktif=`) |
 | Menus | `GET` | `/api/menus/name/:name` | Cari menu berdasarkan nama |
-| Menus | `GET` | `/api/menus/:id` | Ambil detail menu berdasarkan ID |
-| Menus | `PUT` | `/api/menus/:id` | Perbarui data menu berdasarkan ID |
-| Menus | `DELETE` | `/api/menus/:id` | Hapus menu berdasarkan ID |
+| Menus | `GET` | `/api/menus/:id` | Detail menu berdasarkan ID |
+| Menus | `POST` | `/api/menus` | Tambah menu baru *(owner)* |
+| Menus | `PUT` | `/api/menus/:id` | Perbarui menu *(owner)* |
+| Menus | `DELETE` | `/api/menus/:id` | Hapus menu *(owner)* |
+| Ulasan | `GET` | `/api/ulasan` | Daftar ulasan + ringkasan sentimen (`?startDate=&endDate=&sentimen=&sumber=&search=`) |
+| Ulasan | `POST` | `/api/ulasan` | Simpan ulasan; sentimen dari AI Service `/sentiment` bila tersedia, jika tidak `null` |
+| Ulasan | `DELETE` | `/api/ulasan/:id` | Hapus ulasan *(owner)* |
+
+Seluruh endpoint selain `/`, `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, dan `/api/auth/logout` memakai `authenticateToken`. Tanda *(owner)* berarti juga memakai `authorizeRole('owner')`. Modul `Dashboard` dan `ChatBot` masih berupa file kosong (rencana).
+
+> **Migrasi baru:** `prisma/migrations/20261207000000_add_pengeluaran_kategori` menambah kolom `pengeluaran.kategori`. Jalankan `npm run prisma:migrate` (development) atau `npm run prisma:deploy` lalu `npm run prisma:generate`.
 
 Untuk spesifikasi kontrak request/response lengkap dan skema tabel database, lihat dokumentasi utama:
 - [Kontrak API (`docs/API_CONTRACT.md`)](../../docs/API_CONTRACT.md)

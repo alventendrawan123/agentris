@@ -13,12 +13,15 @@ import {
   getTodayLocalDate,
   parseLocalDate,
 } from '@/utils/date'
-import { SAMPLE_REVIEWS, SAMPLE_TRANSACTIONS } from '@/utils/dummyData'
+import { useCatatanData } from '@/hooks/useCatatanData'
+import { useUlasanData } from '@/hooks/useUlasanData'
+import { resolvePeriodBounds } from '@/utils/periodFilter'
+import { computeSentimentSummary } from '@/utils/reviews'
 import {
-  filterItemsByPeriod,
-  resolvePeriodBounds,
-} from '@/utils/periodFilter'
-import { computeBalance, computeTopMenus } from '@/utils/transactionStats'
+  computeBalance,
+  computeTopMenus,
+  computeTransactionHighlights,
+} from '@/utils/transactionStats'
 
 function getDayCount(startStr, endStr) {
   const start = parseLocalDate(startStr)
@@ -32,18 +35,20 @@ export function useDashboard() {
   const [startDate, setStartDate] = useState(() => getShiftedLocalDate(6))
   const [endDate, setEndDate] = useState(getTodayLocalDate)
 
-  const periodTransactions = useMemo(
-    () =>
-      filterItemsByPeriod(SAMPLE_TRANSACTIONS, {
-        period,
-        startDate,
-        endDate,
-      }),
-    [period, startDate, endDate],
-  )
+  const {
+    transactions: periodTransactions,
+    loading,
+    error,
+  } = useCatatanData({ period, startDate, endDate })
+  const { reviews } = useUlasanData({ period, startDate, endDate })
 
   const balance = useMemo(
     () => computeBalance(periodTransactions),
+    [periodTransactions],
+  )
+
+  const highlights = useMemo(
+    () => computeTransactionHighlights(periodTransactions),
     [periodTransactions],
   )
 
@@ -208,33 +213,11 @@ export function useDashboard() {
     [periodTransactions],
   )
 
-  const sentiment = useMemo(() => {
-    const filtered = filterItemsByPeriod(SAMPLE_REVIEWS, {
-      period,
-      startDate,
-      endDate,
-    })
-
-    const total = filtered.length
-    const positif = filtered.filter((r) => r.sentimen === 'positif').length
-    const negatif = filtered.filter((r) => r.sentimen === 'negatif').length
-
-    const positifPct = total > 0 ? Math.round((positif / total) * 100) : 0
-    const negatifPct = total > 0 ? Math.round((negatif / total) * 100) : 0
-    const netralPct =
-      total > 0 ? Math.max(0, 100 - positifPct - negatifPct) : 0
-
-    return {
-      total,
-      positif,
-      negatif,
-      positifPct,
-      negatifPct,
-      netralPct,
-    }
-  }, [period, startDate, endDate])
+  const sentiment = useMemo(() => computeSentimentSummary(reviews), [reviews])
 
   return {
+    loading,
+    error,
     period,
     setPeriod,
     startDate,
@@ -242,6 +225,7 @@ export function useDashboard() {
     endDate,
     setEndDate,
     balance,
+    highlights,
     chartData: chart.data,
     chartType: chart.type,
     topMenus,

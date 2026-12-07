@@ -1,5 +1,7 @@
 import { ShoppingBag } from 'lucide-react'
+import DropdownSelect from '@/components/common/DropdownSelect'
 import EmptyState from '@/components/common/EmptyState'
+import { CHANNEL_OPTIONS } from '@/utils/channels'
 import { formatRupiah } from '@/utils/formatRupiah'
 import MenuBasket from './MenuBasket'
 
@@ -7,6 +9,9 @@ function Basket({
   items = [],
   onIncrease,
   onDecrease,
+  buyer,
+  onBuyerChange,
+  isSubmitting = false,
   onConfirm,
   onReset,
 }) {
@@ -55,6 +60,19 @@ function Basket({
       </div>
 
       <div className="mt-auto shrink-0 space-y-2.5 border-t border-border pt-3.5 text-base">
+        {onBuyerChange && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">Pembeli</span>
+            <DropdownSelect
+              value={buyer}
+              onChange={onBuyerChange}
+              options={CHANNEL_OPTIONS}
+              ariaLabel="Pilih pembeli"
+              className="min-w-36"
+            />
+          </div>
+        )}
+
         <div className="flex items-center justify-between text-muted-foreground">
           <span>Total item</span>
           <span className="text-lg font-bold text-foreground">{totalItems} item</span>
@@ -69,11 +87,11 @@ function Basket({
 
         <button
           type="button"
-          disabled={totalItems === 0}
+          disabled={totalItems === 0 || isSubmitting}
           onClick={onConfirm}
           className="mt-2 w-full rounded-xl bg-primary py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
-          Konfirmasi Pesanan
+          {isSubmitting ? 'Menyimpan...' : 'Konfirmasi Pesanan'}
         </button>
       </div>
     </aside>

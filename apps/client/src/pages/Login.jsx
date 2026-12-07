@@ -1,66 +1,16 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import AuthLayout from '@/components/auth/AuthLayout'
 import FormField from '@/components/auth/FormField'
 import PasswordInput from '@/components/auth/PasswordInput'
-import Alert from '@/components/common/Alert'
 import TextInput from '@/components/auth/TextInput'
-import { useAuth } from '@/hooks/useAuth'
-import { getErrorMessage, getFieldErrors } from '@/lib/api'
-import { validateLogin } from '@/utils/authValidation'
+import Alert from '@/components/common/Alert'
+import { useLoginForm } from '@/hooks/useLoginForm'
 import { fieldA11yProps } from '@/utils/fieldA11y'
 
 function Login() {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const { login, sessionExpired, clearSessionExpired } = useAuth()
-
-  const [values, setValues] = useState({
-    email: location.state?.email ?? '',
-    password: '',
-  })
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  const notice = location.state?.registered
-    ? { type: 'success', message: 'Akun berhasil dibuat. Silakan masuk.' }
-    : sessionExpired
-      ? { type: 'error', message: 'Sesi kamu sudah berakhir. Silakan masuk kembali.' }
-      : null
-
-  const handleChange = (event) => {
-    const { name, value } = event.target
-    setValues((current) => ({ ...current, [name]: value }))
-    setErrors((current) => ({ ...current, [name]: undefined }))
-    setFormError('')
-  }
-
-  const handleSubmit = async (event) => {
-    event.preventDefault()
-
-    const validationErrors = validateLogin(values)
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors)
-      return
-    }
-
-    setSubmitting(true)
-    setFormError('')
-    try {
-      await login({
-        email: values.email.trim().toLowerCase(),
-        password: values.password,
-      })
-      clearSessionExpired()
-      navigate(location.state?.from?.pathname || '/', { replace: true })
-    } catch (error) {
-      setErrors(getFieldErrors(error))
-      setFormError(getErrorMessage(error, 'Gagal masuk. Silakan coba lagi.'))
-      setSubmitting(false)
-    }
-  }
+  const { values, errors, formError, notice, submitting, handleChange, handleSubmit } =
+    useLoginForm()
 
   return (
     <AuthLayout

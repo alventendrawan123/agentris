@@ -1,16 +1,59 @@
-# React + Vite
+# Agentris — Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend Agentris untuk pencatatan keuangan warung: React 19, Vite 8, Tailwind CSS v4, dan shadcn/ui. Semua data diambil dari Backend (`apps/server`). Client tidak lagi memakai data dummy.
 
-Currently, two official plugins are available:
+## Menjalankan
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+cd apps/client
+cp .env.example .env
+npm install
+npm run dev        # http://localhost:5173
+```
 
-## React Compiler
+Backend harus berjalan di `VITE_API_BASE_URL` (default `http://localhost:3000/api`), dan kamu perlu login. Semua API data mewajibkan cookie sesi.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Variabel | Default | Keterangan |
+| :--- | :--- | :--- |
+| `VITE_API_BASE_URL` | `http://localhost:3000/api` | Alamat Backend API |
+| `VITE_DISABLE_AUTH_GUARD` | `false` | Jika `true`, halaman bisa dibuka tanpa login, tetapi data tidak akan termuat karena API membalas `401` |
 
-## Expanding the ESLint configuration
+Perintah lain: `npm run lint`, `npm run build`, `npm run preview`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Halaman dan sumber data
+
+| Route | Halaman | Endpoint yang dipakai |
+| :--- | :--- | :--- |
+| `/` | Dashboard | `GET /api/catatan`, `GET /api/ulasan` (agregasi dihitung di client) |
+| `/catat` | Catatan pemasukan & pengeluaran | `GET /api/menus`, `POST /api/penjualan`, `POST /api/pengeluaran` |
+| `/riwayat` | Riwayat (Per Nota / Per Item) | `GET /api/catatan`, `PUT`/`DELETE /api/penjualan/:id`, `PUT`/`DELETE /api/pengeluaran/:id` |
+| `/menu` | Kelola menu (khusus `owner`) | `GET`/`POST /api/menus`, `PUT`/`DELETE /api/menus/:id` |
+| `/ulasan` | Ulasan pelanggan | `GET`/`POST /api/ulasan`, `DELETE /api/ulasan/:id` (khusus `owner`) |
+| *(global)* | ChatBot | `POST /api/chat`, `POST /api/chat/confirm` (backend masih rencana) |
+
+Kontrak lengkap ada di [docs/API_CONTRACT.md](../../docs/API_CONTRACT.md).
+
+## Alur data
+
+- **`src/apis/`** adalah satu-satunya tempat pemanggilan HTTP (Axios), sesuai aturan di [docs/START.md](../../docs/START.md). `axiosClient.js` mengirim cookie (`withCredentials`), memperbarui sesi otomatis saat `401`, dan menerjemahkan error lewat `getErrorMessage`.
+- **`hooks/useRemoteData.js`** mengambil data ketika kuncinya berubah, misalnya rentang tanggal. Hook ini mengembalikan `{ data, loading, error, reload }`. `runMutation` membungkus pemanggilan simpan/ubah/hapus menjadi `{ ok, data }` atau `{ ok: false, error }`.
+- **Hook data per domain:** `useMenus`, `useCatatanData` (rentang dari `periodFilter`), dan `useUlasanData`. Hook halaman (`useMenuManagement`, `useRiwayat`, `useDashboard`, `useUlasan`) menambahkan filter lokal dan memanggil `reload()` setelah mutasi berhasil.
+- **Form** baru direset setelah server berhasil menyimpan. Tombol simpan dinonaktifkan selama request berjalan.
+
+## Konvensi domain
+
+- **Kanal pembeli / kategori pengeluaran:** `Umum`, `GoFood`, `ShopeeFood` (`src/utils/channels.js`). Pemasukan memakai `namaPembeli`, pengeluaran memakai `kategori`. Riwayat bisa difilter per kanal.
+- **Sumber ulasan** memakai kode API (`google_maps`, `gofood`, `shopeefood`, `manual`), dengan label tampilan di `src/utils/reviews.js`. Ulasan dengan `sentimen: null` ditampilkan sebagai "Belum dianalisis" (AI Service `/sentiment` belum tersedia).
+- **Edit nota:** item lama dikirim dengan `idDetail` agar harga historisnya tetap dipakai. Item baru dikirim dengan `menuId`.
+- Jendela tambah/edit (menu, transaksi, ulasan) tampil sebagai modal di tengah layar.
+
+## Struktur `src/`
+
+```text
+apis/        authApi, menuApi, catatanApi, ulasanApi, chatApi, axiosClient
+components/  auth, catatan, chatbot, common, dashboard, layout, menu, riwayat, ulasan, ui (shadcn)
+context/     AuthProvider
+hooks/       useRemoteData + hook data & halaman
+pages/       Dashboard, Catatan, Riwayat, Menu, Ulasan, Login, Registration, NotFound
+utils/       channels, reviews, constants, date, periodFilter, transactionStats, formatRupiah, ...
+```

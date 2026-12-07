@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useChatBot } from '@/hooks/useChatBot'
-import { CHAT_SUGGESTIONS } from '@/utils/chatDemo'
+import { CHAT_SUGGESTIONS } from '@/utils/constants'
 import ChatInput from './ChatInput'
 import ChatMessageList from './ChatMessageList'
 import ChatSuggestions from './ChatSuggestions'
@@ -18,6 +18,7 @@ function ChatBot() {
     input,
     setInput,
     messages,
+    isSending,
     handleSend,
     handleConfirmDecision,
   } = useChatBot()
@@ -47,6 +48,7 @@ function ChatBot() {
                 value={input}
                 onChange={setInput}
                 onSend={handleSend}
+                disabled={isSending}
               />
             </div>
           }

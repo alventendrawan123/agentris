@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DEFAULT_CHANNEL } from '@/utils/channels'
 import { getTodayLocalDate } from '@/utils/date'
 
 function createEmptyRow() {
@@ -11,6 +12,7 @@ function createEmptyRow() {
 
 export function useExpenseForm() {
   const [tanggal, setTanggal] = useState(getTodayLocalDate)
+  const [kategori, setKategori] = useState(DEFAULT_CHANNEL)
   const [rows, setRows] = useState(() => [createEmptyRow()])
 
   const updateRow = (id, field, value) => {
@@ -36,6 +38,7 @@ export function useExpenseForm() {
 
   const resetForm = () => {
     setRows([createEmptyRow()])
+    setKategori(DEFAULT_CHANNEL)
   }
 
   const selectQuickItem = (label) => {
@@ -89,6 +92,7 @@ export function useExpenseForm() {
       ok: true,
       data: {
         tanggal,
+        kategori,
         items,
         total: items.reduce((sum, row) => sum + row.harga, 0),
       },
@@ -98,6 +102,8 @@ export function useExpenseForm() {
   return {
     tanggal,
     setTanggal,
+    kategori,
+    setKategori,
     rows,
     filledItemCount,
     totalBelanja,

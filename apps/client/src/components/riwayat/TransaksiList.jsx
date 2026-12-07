@@ -1,34 +1,49 @@
 import EmptyState from '@/components/common/EmptyState'
+import { cn } from '@/lib/utils'
 import TransaksiItem from './TransaksiItem'
 
-function TransaksiList({ items = [] }) {
-  if (items.length === 0) {
+function TransaksiList({ items = [], viewMode = 'item', onEdit, emptyMessage }) {
+  if (emptyMessage || items.length === 0) {
     return (
       <EmptyState
-        message="Belum ada riwayat transaksi pada filter ini."
+        message={emptyMessage || 'Belum ada riwayat transaksi pada filter ini.'}
         className="min-h-48"
       />
     )
   }
 
+  const editable = Boolean(onEdit)
+  const isNotaMode = viewMode === 'nota'
+
   return (
     <div>
-      <div className="sticky top-0 z-10 hidden grid-cols-[110px_1fr_72px_130px] gap-3 border-b border-border bg-card px-2 py-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground sm:grid md:grid-cols-[140px_1fr_100px_160px] md:gap-4">
+      <div
+        className={cn(
+          'sticky top-0 z-10 hidden gap-3 border-b border-border bg-card px-2 py-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground sm:grid md:gap-4',
+          editable
+            ? 'sm:grid-cols-[120px_1fr_80px_130px_56px] md:grid-cols-[150px_1fr_100px_150px_64px]'
+            : 'sm:grid-cols-[110px_1fr_72px_130px] md:grid-cols-[140px_1fr_100px_160px]',
+        )}
+      >
         <span>Tanggal</span>
-        <span>Nama Item</span>
-        <span className="text-center">Jumlah</span>
+        <span>{isNotaMode ? 'Transaksi / Nota' : 'Nama Item'}</span>
+        <span className="text-center">{isNotaMode ? 'Item' : 'Jumlah'}</span>
         <span className="text-right">Total</span>
+        {editable && <span className="text-right">Aksi</span>}
       </div>
 
       <ul className="divide-y divide-border">
         {items.map((item) => (
           <TransaksiItem
             key={item.id}
+            item={item}
             tanggal={item.tanggal}
             namaItem={item.namaItem}
             jumlah={item.jumlah}
             totalHarga={item.totalHarga}
             tipe={item.tipe}
+            viewMode={viewMode}
+            onEdit={onEdit}
           />
         ))}
       </ul>

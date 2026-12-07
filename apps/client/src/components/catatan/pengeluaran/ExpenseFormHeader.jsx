@@ -1,11 +1,15 @@
 import { Plus, Trash2 } from 'lucide-react'
 import DateInput from '@/components/common/DateInput'
 import QuickChips from '@/components/common/QuickChips'
-import { EXPENSE_QUICK_ITEMS } from '@/utils/dummyData'
+import { cn } from '@/lib/utils'
+import { CHANNELS } from '@/utils/channels'
+import { EXPENSE_QUICK_ITEMS } from '@/utils/constants'
 
 function ExpenseFormHeader({
   tanggal,
   onTanggalChange,
+  kategori,
+  onKategoriChange,
   hasAnyItemInput,
   onClearItems,
   onAddRow,
@@ -40,6 +44,38 @@ function ExpenseFormHeader({
             <Plus className="h-4 w-4" />
             <span>Tambah Item</span>
           </button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium text-muted-foreground">
+          Kategori pengeluaran
+        </p>
+        <div
+          role="radiogroup"
+          aria-label="Kategori pengeluaran"
+          className="flex flex-wrap gap-2"
+        >
+          {CHANNELS.map((channel) => {
+            const isActive = kategori === channel
+            return (
+              <button
+                key={channel}
+                type="button"
+                role="radio"
+                aria-checked={isActive}
+                onClick={() => onKategoriChange?.(channel)}
+                className={cn(
+                  'rounded-xl px-4 py-2 text-sm font-semibold transition-colors cursor-pointer',
+                  isActive
+                    ? 'bg-foreground text-background'
+                    : 'border border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                )}
+              >
+                {channel}
+              </button>
+            )
+          })}
         </div>
       </div>
 

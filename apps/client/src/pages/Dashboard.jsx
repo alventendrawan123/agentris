@@ -1,4 +1,5 @@
 import { Calendar } from 'lucide-react'
+import Alert from '@/components/common/Alert'
 import Balance from '@/components/common/Balance'
 import DateRangeFilter from '@/components/common/DateRangeFilter'
 import DropdownSelect from '@/components/common/DropdownSelect'
@@ -8,11 +9,14 @@ import RevenueChart from '@/components/dashboard/RevenueChart'
 import ReviewSentiment from '@/components/dashboard/ReviewSentiment'
 import Terlaris from '@/components/dashboard/Terlaris'
 import PageLayout from '@/components/layout/PageLayout'
+import { useAuth } from '@/hooks/useAuth'
 import { useDashboard } from '@/hooks/useDashboard'
 import { PERIOD_OPTIONS } from '@/utils/periodFilter'
 
 function Dashboard() {
+  const { user } = useAuth()
   const {
+    error,
     period,
     setPeriod,
     startDate,
@@ -20,6 +24,7 @@ function Dashboard() {
     endDate,
     setEndDate,
     balance,
+    highlights,
     chartData,
     chartType,
     topMenus,
@@ -30,7 +35,7 @@ function Dashboard() {
   return (
     <PageLayout>
       <PageHeader
-        title="Halo, Pak Tommy"
+        title={user?.nama ? `Halo, ${user.nama}` : 'Halo'}
         actions={
           <DropdownSelect
             value={period}
@@ -52,6 +57,8 @@ function Dashboard() {
         )}
       </PageHeader>
 
+      {error && <Alert type="error" message={error} />}
+
       <Balance
         pemasukan={balance.pemasukan}
         pengeluaran={balance.pengeluaran}
@@ -60,7 +67,11 @@ function Dashboard() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <RevenueChart data={chartData} chartType={chartType} />
+          <RevenueChart
+            data={chartData}
+            chartType={chartType}
+            highlights={highlights}
+          />
         </div>
 
         <div className="lg:col-span-1">

@@ -1,34 +1,26 @@
-import { ClientError } from '../exceptions/index.js'
 import response from '../utils/response.js'
+import { ClientError } from '../exceptions/index.js'
 
-const errorHandler = (err, req, res, next) => {
+// eslint-disable-next-line no-unused-vars
+const ErrorHandler = (err, req, res, next) => {
   if (err instanceof ClientError) {
-    if (err.errors) {
-      return res.status(err.statusCode).json({
-        status: 'fail',
-        message: err.message,
-        errors: err.errors,
-      })
-    }
-
     return response(res, err.statusCode, err.message)
   }
 
   if (err.isJoi) {
-    const errors = err.details.map((detail) => ({
-      field: detail.path.join('.'),
-      message: detail.message,
-    }))
-
-    return res.status(400).json({
-      status: 'fail',
-      message: 'Validasi input gagal',
-      errors,
-    })
+    return response(res, 400, err.details?.[0]?.message || 'Validasi input gagal')
   }
 
-  console.error(err)
-  return response(res, 500, 'Terjadi kesalahan pada server')
+  if (err.name === 'MulterError') {
+    const statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400
+    return response(res, statusCode, err.message)
+  }
+
+  const status = err.statusCode || err.status || 500
+  const message = err.message || 'Internal Server Error'
+
+  console.error('Unhandled error', err)
+  return response(res, status, message)
 }
 
-export default errorHandler
+export default ErrorHandler

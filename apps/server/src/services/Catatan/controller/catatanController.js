@@ -58,6 +58,7 @@ const formatPengeluaran = (record) => ({
   tanggal: formatDate(record.tanggal),
   jam: formatTimeWib(record.createdAt),
   item: record.namaItem,
+  kategori: record.kategori,
   keterangan: record.keterangan,
   harga: record.total,
   sumberData: record.sumberData,
@@ -112,7 +113,7 @@ export const addPemasukan = async (req, res) => {
 }
 
 export const addPengeluaran = async (req, res) => {
-  const { tanggal, items } = req.body
+  const { tanggal, kategori, items } = req.body
   const userId = req.user?.id ?? null
 
   const batchId =
@@ -133,6 +134,7 @@ export const addPengeluaran = async (req, res) => {
       userId,
       tanggal: parseDateOnly(tanggal),
       namaItem: item.item,
+      kategori,
       keterangan: item.keterangan || null,
       total: item.harga,
       sumberData: 'aplikasi',
@@ -147,6 +149,7 @@ export const addPengeluaran = async (req, res) => {
     batchId,
     tanggal,
     jam,
+    kategori,
     sumberData: 'aplikasi',
     totalItem: created.length,
     totalBelanja,
@@ -155,9 +158,10 @@ export const addPengeluaran = async (req, res) => {
 }
 
 export const getPemasukan = async (req, res) => {
-  validateDateRange(req.query.startDate, req.query.endDate)
+  const filter = req.validate ?? {}
+  validateDateRange(filter.startDate, filter.endDate)
 
-  const records = await catatanRepository.findAllPenjualan(req.query)
+  const records = await catatanRepository.findAllPenjualan(filter)
   const totalPemasukan = records.reduce((sum, r) => sum + r.totalTransaksi, 0)
 
   return response(res, 200, 'Daftar pemasukan berhasil diambil', {
@@ -168,9 +172,10 @@ export const getPemasukan = async (req, res) => {
 }
 
 export const getPengeluaran = async (req, res) => {
-  validateDateRange(req.query.startDate, req.query.endDate)
+  const filter = req.validate ?? {}
+  validateDateRange(filter.startDate, filter.endDate)
 
-  const records = await catatanRepository.findAllPengeluaran(req.query)
+  const records = await catatanRepository.findAllPengeluaran(filter)
   const totalPengeluaran = records.reduce((sum, r) => sum + r.total, 0)
 
   return response(res, 200, 'Daftar pengeluaran berhasil diambil', {
@@ -181,11 +186,12 @@ export const getPengeluaran = async (req, res) => {
 }
 
 export const getAllCatatan = async (req, res) => {
-  validateDateRange(req.query.startDate, req.query.endDate)
+  const filter = req.validate ?? {}
+  validateDateRange(filter.startDate, filter.endDate)
 
   const [penjualanList, pengeluaranList] = await Promise.all([
-    catatanRepository.findAllPenjualan(req.query),
-    catatanRepository.findAllPengeluaran(req.query),
+    catatanRepository.findAllPenjualan(filter),
+    catatanRepository.findAllPengeluaran(filter),
   ])
 
   const pemasukanTotal = penjualanList.reduce((sum, p) => sum + p.totalTransaksi, 0)
@@ -203,8 +209,11 @@ export const getAllCatatan = async (req, res) => {
       transaksiId: p.idTransaksi,
       tanggal: formatDate(p.tanggal),
       jam: formatTimeWib(p.createdAt),
+      namaPembeli: p.namaPembeli,
+      menuId: d.idMenu,
       namaItem: d.namaMenu,
       jumlah: d.jumlah,
+      hargaSatuan: d.hargaSatuan,
       totalHarga: d.subtotal,
       tipe: 'pemasukan',
       createdAt: p.createdAt,
@@ -217,6 +226,8 @@ export const getAllCatatan = async (req, res) => {
     tanggal: formatDate(g.tanggal),
     jam: formatTimeWib(g.createdAt),
     namaItem: g.namaItem,
+    kategori: g.kategori,
+    keterangan: g.keterangan,
     jumlah: 1,
     totalHarga: g.total,
     tipe: 'pengeluaran',
@@ -234,4 +245,126 @@ export const getAllCatatan = async (req, res) => {
     balance,
     transactions,
   })
+}
+
+const buildPenjualanDetails = async (idTransaksi, items, existingDetails = []) => {
+  const existingMap = new Map(existingDetails.map((d) => [d.idDetail, d]))
+
+  for (const item of items) {
+    if (item.idDetail && !existingMap.has(item.idDetail)) {
+      throw new NotFoundError(
+        `Item nota '${item.idDetail}' tidak ditemukan pada transaksi ${idTransaksi}`,
+      )
+    }
+  }
+
+  const newMenuIds = [
+    ...new Set(items.filter((i) => !i.idDetail).map((i) => i.menuId)),
+  ]
+  const menus = newMenuIds.length
+    ? await catatanRepository.findMenusByIds(newMenuIds)
+    : []
+  const menuMap = new Map(menus.map((m) => [m.idMenu, m]))
+
+  return items.map((item, index) => {
+    const idDetail = `${idTransaksi}-${String(index + 1).padStart(2, '0')}`
+
+    // Item lama mempertahankan nama & harga historis saat nota dibuat.
+    if (item.idDetail) {
+      const old = existingMap.get(item.idDetail)
+      return {
+        idDetail,
+        idMenu: old.idMenu,
+        namaMenu: old.namaMenu,
+        jumlah: item.quantity,
+        hargaSatuan: old.hargaSatuan,
+        subtotal: old.hargaSatuan * item.quantity,
+      }
+    }
+
+    const menu = menuMap.get(item.menuId)
+    if (!menu) {
+      throw new NotFoundError(`Menu dengan ID '${item.menuId}' tidak ditemukan atau nonaktif`)
+    }
+    return {
+      idDetail,
+      idMenu: menu.idMenu,
+      namaMenu: menu.namaMenu,
+      jumlah: item.quantity,
+      hargaSatuan: menu.harga,
+      subtotal: menu.harga * item.quantity,
+    }
+  })
+}
+
+export const getPenjualanById = async (req, res) => {
+  const record = await catatanRepository.findPenjualanById(req.params.id)
+  if (!record) {
+    throw new NotFoundError(`Transaksi '${req.params.id}' tidak ditemukan`)
+  }
+  return response(res, 200, 'Detail pemasukan berhasil diambil', formatPenjualan(record))
+}
+
+export const updatePemasukan = async (req, res) => {
+  const { id } = req.params
+  const { tanggal, namaPembeli, items } = req.body
+
+  const existing = await catatanRepository.findPenjualanById(id)
+  if (!existing) {
+    throw new NotFoundError(`Transaksi '${id}' tidak ditemukan`)
+  }
+
+  const details = await buildPenjualanDetails(id, items, existing.details)
+  const totalTransaksi = details.reduce((sum, d) => sum + d.subtotal, 0)
+
+  const updated = await catatanRepository.replacePenjualan(id, {
+    tanggal: parseDateOnly(tanggal),
+    namaPembeli,
+    totalTransaksi,
+    details,
+  })
+
+  return response(res, 200, 'Nota berhasil diperbarui', formatPenjualan(updated))
+}
+
+export const deletePemasukan = async (req, res) => {
+  const { id } = req.params
+  const existing = await catatanRepository.findPenjualanById(id)
+  if (!existing) {
+    throw new NotFoundError(`Transaksi '${id}' tidak ditemukan`)
+  }
+
+  await catatanRepository.deletePenjualanById(id)
+  return response(res, 200, 'Nota berhasil dihapus')
+}
+
+export const updatePengeluaran = async (req, res) => {
+  const { id } = req.params
+  const { tanggal, kategori, item, harga, keterangan } = req.body
+
+  const existing = await catatanRepository.findPengeluaranById(id)
+  if (!existing) {
+    throw new NotFoundError(`Pengeluaran '${id}' tidak ditemukan`)
+  }
+
+  const data = {}
+  if (tanggal !== undefined) data.tanggal = parseDateOnly(tanggal)
+  if (kategori !== undefined) data.kategori = kategori
+  if (item !== undefined) data.namaItem = item
+  if (harga !== undefined) data.total = harga
+  if (keterangan !== undefined) data.keterangan = keterangan || null
+
+  const updated = await catatanRepository.updatePengeluaranById(id, data)
+  return response(res, 200, 'Pengeluaran berhasil diperbarui', formatPengeluaran(updated))
+}
+
+export const deletePengeluaran = async (req, res) => {
+  const { id } = req.params
+  const existing = await catatanRepository.findPengeluaranById(id)
+  if (!existing) {
+    throw new NotFoundError(`Pengeluaran '${id}' tidak ditemukan`)
+  }
+
+  await catatanRepository.deletePengeluaranById(id)
+  return response(res, 200, 'Pengeluaran berhasil dihapus')
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Loader2, LogOut } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { getInitials } from '@/utils/authValidation'
+import { getInitials } from '@/utils/user'
 
 function AccountActions() {
   const { user, logout } = useAuth()

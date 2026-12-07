@@ -1,17 +1,17 @@
 # Skema & Standar Database — Agentris
 
-Dokumen ini berisi rancangan awal skema database **PostgreSQL** untuk **Agentris** (`apps/server`), disusun sebagai acuan pengembangan berdasarkan:
+Dokumen ini berisi rancangan skema database **PostgreSQL** untuk **Agentris** (`apps/server`), disusun sebagai acuan pengembangan berdasarkan:
 1. Fitur Frontend (`apps/client`: `Catatan`, `Riwayat`, `Dashboard`, `Ulasan`, serta Login/Register).
-2. Rancangan API di [docs/API_CONTRACT.md](API_CONTRACT.md).
+2. Rancangan API di [docs/API_CONTRACT.md](API_CONTRACT.md) dan standar struktur proyek di [docs/START.md](START.md).
 3. Dataset hasil pembersihan tim Data Science di `data-science/datasets/` (`referensi_menu.csv`, `penjualan_sintetis_clean.csv`, dan `pengeluaran_sintetis_clean.csv`).
 
-> **Catatan santai untuk tim:** Skema tabel di sini dibuat dulu sebagai pegangan awal dari sisi BE/FE biar struktur datanya kebayang jelas. Masih sangat terbuka buat perubahan—kalau dari teman-teman **AE** atau **DS** ada kolom yang kurang, butuh penyesuaian buat model/analisis, atau mau revisi nama/relasi tabelnya, langsung bilang atau edit bareng aja ya.
+> **Catatan implementasi:** Skema resmi dijalankan dan dikelola melalui **Prisma ORM 7** pada `apps/server/prisma/schema.prisma` beserta riwayat migrasinya di `apps/server/prisma/migrations/`. Seluruh query database di Backend wajib berada di layer `repositories/` setiap service.
 
 ---
 
 ## 1. Standar & Konvensi Database
 
-- **DBMS:** PostgreSQL 15+ (diakses lewat library `pg` pada `apps/server`).
+- **DBMS & ORM:** PostgreSQL 15+ diakses melalui **Prisma ORM 7** (`@prisma/adapter-pg` + `pg`) pada `apps/server` dengan variabel koneksi `DATABASE_URL_PRISMA`.
 - **Penamaan Tabel & Kolom:** `snake_case` huruf kecil di PostgreSQL (mis. `nama_menu`, `total_transaksi`, `created_at`), lalu dipetakan ke `camelCase` pada response JSON di layer service/controller sesuai [docs/API_CONTRACT.md](API_CONTRACT.md).
 - **Nominal Uang (Rupiah):** `INTEGER` (bukan `FLOAT`/`DOUBLE`) dengan constraint `CHECK (>= 0)` karena seluruh transaksi Rupiah tidak memakai desimal dan harus presisi.
 - **Tanggal vs Timestamp:**
@@ -107,11 +107,12 @@ erDiagram
     }
 
     pengeluaran {
-        varchar no_pengeluaran PK
+        varchar id_pengeluaran PK
         varchar batch_id
         varchar user_id FK
         date tanggal
         varchar nama_item
+        varchar kategori
         text keterangan
         integer total
         varchar sumber_data
@@ -211,7 +212,7 @@ Header nota pemasukan (1 baris = 1 kali transaksi / 1 nota dari `Basket.jsx` ata
 | `id_transaksi` | `VARCHAR(20)` | `PRIMARY KEY` | Nomor nota unik (contoh: `PJ-00001`). |
 | `user_id` | `VARCHAR(20)` | `NULL, FK -> users(id)` | Pencatat transaksi (`NULL` untuk data seed historis). |
 | `tanggal` | `DATE` | `NOT NULL` | Tanggal transaksi (`DateInput` di halaman `Catatan`). |
-| `nama_pembeli` | `VARCHAR(100)` | `NOT NULL, DEFAULT 'Umum'` | Nama/kanal pembeli (`Umum`, `GoFood`, `ShopeeFood`, dll.). |
+| `nama_pembeli` | `VARCHAR(100)` | `NOT NULL, DEFAULT 'Umum'` | Kanal pembeli: `Umum`, `GoFood`, atau `ShopeeFood` (input aplikasi divalidasi di Backend). |
 | `total_transaksi` | `INTEGER` | `NOT NULL, CHECK (total_transaksi >= 0)` | Total seluruh `subtotal` pada nota ini. |
 | `sumber_data` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'aplikasi'` | `'aplikasi'`, `'chat'`, `'sintetis'`, atau `'primer'`. |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu nota masuk ke database. |
@@ -239,11 +240,12 @@ Catatan pengeluaran warung. Dirancang **1 baris per item pengeluaran** dengan ko
 
 | Kolom | Tipe | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `no_pengeluaran` | `VARCHAR(20)` | `PRIMARY KEY` | Nomor pengeluaran unik (contoh: `PG-00001`). |
+| `id_pengeluaran` | `VARCHAR(20)` | `PRIMARY KEY` | Nomor pengeluaran unik (contoh: `PG-00001`). |
 | `batch_id` | `VARCHAR(36)` | `NULL` | ID pengelompokan jika beberapa item diinput sekaligus dari 1 form. |
 | `user_id` | `VARCHAR(20)` | `NULL, FK -> users(id)` | Pencatat pengeluaran (`NULL` untuk data seed historis). |
 | `tanggal` | `DATE` | `NOT NULL` | Tanggal belanja/biaya (`DateInput`). |
 | `nama_item` | `VARCHAR(150)` | `NOT NULL` | Nama item yang dibeli (mis. `Ayam 2 kilo`, `Bumbu racik`; dari kolom `keterangan` CSV). |
+| `kategori` | `VARCHAR(30)` | `NOT NULL, DEFAULT 'Umum'` | Kanal biaya: `'Umum'`, `'GoFood'`, atau `'ShopeeFood'` (divalidasi di Backend). Ditambahkan oleh migrasi `20261207000000_add_pengeluaran_kategori`. |
 | `keterangan` | `TEXT` | `NULL` | Catatan belanja opsional (mis. `Belanja pasar pagi`). |
 | `total` | `INTEGER` | `NOT NULL, CHECK (total > 0)` | Nominal pengeluaran item dalam Rupiah. |
 | `sumber_data` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'aplikasi'` | `'aplikasi'`, `'chat'`, `'sintetis'`, atau `'primer'`. |
@@ -367,11 +369,12 @@ CREATE INDEX idx_penjualan_detail_menu ON penjualan_detail (id_menu);
 
 -- 6. Tabel Pengeluaran (Catatan Belanja & Biaya Operasional)
 CREATE TABLE pengeluaran (
-  no_pengeluaran VARCHAR(20) PRIMARY KEY,
+  id_pengeluaran VARCHAR(20) PRIMARY KEY,
   batch_id       VARCHAR(36),
   user_id        VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
   tanggal        DATE NOT NULL,
   nama_item      VARCHAR(150) NOT NULL,
+  kategori       VARCHAR(30) NOT NULL DEFAULT 'Umum',
   keterangan     TEXT,
   total          INTEGER NOT NULL CHECK (total > 0),
   sumber_data    VARCHAR(20) NOT NULL DEFAULT 'aplikasi'
@@ -382,6 +385,7 @@ CREATE TABLE pengeluaran (
 CREATE INDEX idx_pengeluaran_tanggal ON pengeluaran (tanggal);
 CREATE INDEX idx_pengeluaran_batch_id ON pengeluaran (batch_id);
 CREATE INDEX idx_pengeluaran_sumber_data ON pengeluaran (sumber_data);
+CREATE INDEX idx_pengeluaran_kategori ON pengeluaran (kategori);
 
 -- 7. Tabel Chat Logs (Riwayat, Draft Konfirmasi & Audit AI Chat)
 CREATE TABLE chat_logs (
@@ -433,7 +437,7 @@ Saat melakukan *seeding* awal ke PostgreSQL, berikut pemetaan kolom dari file CS
 | `datasets/reference/referensi_menu.csv` | `menus` | `id_menu` → `id_menu`, `kategori` → `kategori`, `nama_menu` → `nama_menu`, `harga` → `harga` |
 | `datasets/processed/penjualan_sintetis_clean.csv` | `penjualan` *(group by `id_transaksi`)* | `id_transaksi` → `id_transaksi`, `tanggal` → `tanggal`, `nama_pembeli` → `nama_pembeli`, `total_transaksi` → `total_transaksi`, `sumber_data` → `sumber_data` |
 | `datasets/processed/penjualan_sintetis_clean.csv` | `penjualan_detail` *(tiap baris)* | `id_detail` → `id_detail`, `id_transaksi` → `id_transaksi`, lookup `jenis_makanan` → `id_menu` & `nama_menu`, `jumlah` → `jumlah`, `harga_satuan` → `harga_satuan`, `subtotal` → `subtotal` |
-| `datasets/processed/pengeluaran_sintetis_clean.csv` | `pengeluaran` | `no` → `no_pengeluaran`, `tanggal` → `tanggal`, `keterangan` → `nama_item`, `total` → `total`, `sumber_data` → `sumber_data` |
+| `datasets/processed/pengeluaran_sintetis_clean.csv` | `pengeluaran` | `no` → `id_pengeluaran`, `tanggal` → `tanggal`, `keterangan` → `nama_item`, `total` → `total`, `sumber_data` → `sumber_data` |
 
 > **Urutan Seed Wajib:** `menus` → `penjualan` → `penjualan_detail` → `pengeluaran` (agar foreign key `id_menu` dan `id_transaksi` terpenuhi).
 
@@ -497,8 +501,8 @@ SELECT * FROM (
   UNION ALL
 
   SELECT
-    g.no_pengeluaran AS id,
-    g.no_pengeluaran AS "transaksiId",
+    g.id_pengeluaran AS id,
+    g.id_pengeluaran AS "transaksiId",
     g.tanggal,
     g.nama_item AS "namaItem",
     1 AS jumlah,
@@ -517,6 +521,6 @@ LIMIT $3 OFFSET $4;
 
 ## 8. Rekomendasi Tambahan Saat Implementasi di `apps/server`
 
-1. **Gunakan SQL Transaction (`BEGIN` / `COMMIT` / `ROLLBACK`)** saat menyimpan `POST /api/penjualan` (insert `penjualan` + multi-row `penjualan_detail`) dan `POST /api/pengeluaran` (multi-row item), agar tidak terjadi data setengah tersimpan jika terjadi error di tengah jalan.
-2. **Generate ID berurutan dengan PostgreSQL `SEQUENCE`** (mis. `CREATE SEQUENCE seq_penjualan START 1149;` → `'PJ-' || LPAD(nextval('seq_penjualan')::TEXT, 5, '0')`) agar aman dari bentrok (*race condition*) saat ada dua request bersamaan.
-3. **Pisahkan file migrasi & seed** di `apps/server/db/schema.sql` dan `apps/server/db/seed.js` agar setiap anggota tim mudah menyiapkan database lokal yang identik.
+1. **Gunakan SQL/Prisma Transaction (`prisma.$transaction(...)`)** saat menyimpan `POST /api/penjualan` (insert `penjualan` + multi-row `penjualan_detail`) dan `POST /api/pengeluaran` (multi-row item), agar tidak terjadi data setengah tersimpan jika terjadi error di tengah jalan.
+2. **Generate ID berurutan yang aman dari race condition** (mis. memakai PostgreSQL `SEQUENCE` atau pengecekan dalam transaksi atomik) agar tidak bentrok saat ada dua request bersamaan.
+3. **Kelola perubahan tabel secara terpusat lewat Prisma** di `apps/server/prisma/schema.prisma` dan commit seluruh folder `apps/server/prisma/migrations/` (serta skrip seed di `apps/server/prisma/seed.js` jika ditambahkan) agar setiap anggota tim memiliki struktur database lokal yang identik.

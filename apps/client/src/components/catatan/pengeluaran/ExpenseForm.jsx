@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useExpenseForm } from '@/hooks/useExpenseForm'
 import ExpenseFormFooter from './ExpenseFormFooter'
 import ExpenseFormHeader from './ExpenseFormHeader'
@@ -7,6 +8,8 @@ function ExpenseForm({ onSubmit }) {
   const {
     tanggal,
     setTanggal,
+    kategori,
+    setKategori,
     rows,
     filledItemCount,
     totalBelanja,
@@ -19,14 +22,23 @@ function ExpenseForm({ onSubmit }) {
     resetForm,
     validateAndBuildPayload,
   } = useExpenseForm()
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleFormSubmit = (event) => {
+  const handleFormSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting) return
 
     const result = validateAndBuildPayload()
-    onSubmit?.(result)
+    if (!result.ok) {
+      onSubmit?.(result)
+      return
+    }
 
-    if (result.ok) {
+    setIsSubmitting(true)
+    const saved = await onSubmit?.(result)
+    setIsSubmitting(false)
+
+    if (saved) {
       resetForm()
     }
   }
@@ -39,6 +51,8 @@ function ExpenseForm({ onSubmit }) {
       <ExpenseFormHeader
         tanggal={tanggal}
         onTanggalChange={setTanggal}
+        kategori={kategori}
+        onKategoriChange={setKategori}
         hasAnyItemInput={hasAnyItemInput}
         onClearItems={clearItems}
         onAddRow={addRow}
@@ -71,6 +85,7 @@ function ExpenseForm({ onSubmit }) {
       <ExpenseFormFooter
         filledItemCount={filledItemCount}
         totalBelanja={totalBelanja}
+        isSubmitting={isSubmitting}
       />
     </form>
   )

@@ -46,9 +46,32 @@ export const createPenjualan = (data) => {
 export const findAllPenjualan = (filter = {}) => {
   return prisma.penjualan.findMany({
     where: buildFilterWhere(filter),
-    include: { details: true },
+    include: { details: { orderBy: { idDetail: 'asc' } } },
     orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
   })
+}
+
+export const findPenjualanById = (idTransaksi) => {
+  return prisma.penjualan.findUnique({
+    where: { idTransaksi },
+    include: { details: { orderBy: { idDetail: 'asc' } } },
+  })
+}
+
+// Detail nota dibangun ulang dalam satu transaksi agar total & detail selalu konsisten.
+export const replacePenjualan = (idTransaksi, { details, ...data }) => {
+  return prisma.$transaction(async (tx) => {
+    await tx.penjualanDetail.deleteMany({ where: { idTransaksi } })
+    return tx.penjualan.update({
+      where: { idTransaksi },
+      data: { ...data, details: { create: details } },
+      include: { details: { orderBy: { idDetail: 'asc' } } },
+    })
+  })
+}
+
+export const deletePenjualanById = (idTransaksi) => {
+  return prisma.penjualan.delete({ where: { idTransaksi } })
 }
 
 export const findLatestPengeluaran = () => {
@@ -69,4 +92,16 @@ export const findAllPengeluaran = (filter = {}) => {
     where: buildFilterWhere(filter),
     orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
   })
+}
+
+export const findPengeluaranById = (idPengeluaran) => {
+  return prisma.pengeluaran.findUnique({ where: { idPengeluaran } })
+}
+
+export const updatePengeluaranById = (idPengeluaran, data) => {
+  return prisma.pengeluaran.update({ where: { idPengeluaran }, data })
+}
+
+export const deletePengeluaranById = (idPengeluaran) => {
+  return prisma.pengeluaran.delete({ where: { idPengeluaran } })
 }

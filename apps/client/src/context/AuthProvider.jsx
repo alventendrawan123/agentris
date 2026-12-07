@@ -1,25 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { setSessionExpiredHandler } from '@/lib/api'
-import { tokenStorage } from '@/lib/tokenStorage'
+import { setSessionExpiredHandler } from '@/apis/axiosClient'
 import {
   getProfileRequest,
   loginRequest,
   logoutRequest,
+  refreshRequest,
   registerRequest,
-} from '@/services/authService'
+} from '@/apis/authApi'
+import { AUTH_GUARD_DISABLED } from '@/lib/authConfig'
 // Impor lewat alias '@/' (bukan './') agar Vite tidak memuat dua salinan context di Windows.
 import { AuthContext } from '@/context/authContext'
 
-// status: 'checking' saat memvalidasi token tersimpan, lalu 'authenticated' atau 'guest'.
+// status: 'checking' saat memvalidasi sesi cookie di backend, lalu 'authenticated' atau 'guest'.
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
-  const [status, setStatus] = useState(() =>
-    tokenStorage.getAccessToken() ? 'checking' : 'guest',
-  )
+  const [status, setStatus] = useState(() => (AUTH_GUARD_DISABLED ? 'guest' : 'checking'))
   const [sessionExpired, setSessionExpired] = useState(false)
 
-  const endSession = useCallback(() => {
-    tokenStorage.clear()
+  const clearSession = useCallback(() => {
     setUser(null)
     setStatus('guest')
   }, [])
@@ -34,34 +32,45 @@ function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    if (!tokenStorage.getAccessToken()) return undefined
+    if (AUTH_GUARD_DISABLED) return undefined
 
     let active = true
-    getProfileRequest()
-      .then((profile) => {
+
+    const loadSession = async () => {
+      try {
+        const profile = await getProfileRequest()
         if (!active) return
         setUser(profile)
         setStatus('authenticated')
-      })
-      .catch((error) => {
+      } catch (error) {
         if (!active) return
-        if (error.response) {
-          endSession()
-          return
+        if (error.response?.status === 401) {
+          try {
+            await refreshRequest()
+            const profile = await getProfileRequest()
+            if (!active) return
+            setUser(profile)
+            setStatus('authenticated')
+            return
+          } catch {
+            // Refresh gagal; pengguna tetap dianggap belum masuk.
+          }
         }
-        // Server tidak terjangkau: token tetap disimpan, pengguna diminta masuk lagi.
-        setUser(null)
-        setStatus('guest')
-      })
+        if (active) {
+          clearSession()
+        }
+      }
+    }
+
+    loadSession()
 
     return () => {
       active = false
     }
-  }, [endSession])
+  }, [clearSession])
 
   const login = useCallback(async (credentials) => {
     const result = await loginRequest(credentials)
-    tokenStorage.setTokens(result)
     setUser(result.user)
     setStatus('authenticated')
     setSessionExpired(false)
@@ -71,17 +80,14 @@ function AuthProvider({ children }) {
   const register = useCallback((payload) => registerRequest(payload), [])
 
   const logout = useCallback(async () => {
-    const refreshToken = tokenStorage.getRefreshToken()
     try {
-      if (refreshToken) {
-        await logoutRequest(refreshToken)
-      }
+      await logoutRequest()
     } catch {
-      // Sesi lokal tetap diakhiri walaupun server gagal mencabut refresh token.
+      // Sesi lokal tetap diakhiri walaupun server gagal menghapus cookie sesi.
     } finally {
-      endSession()
+      clearSession()
     }
-  }, [endSession])
+  }, [clearSession])
 
   const clearSessionExpired = useCallback(() => setSessionExpired(false), [])
 
