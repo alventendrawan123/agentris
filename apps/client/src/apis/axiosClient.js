@@ -1,14 +1,14 @@
 import axios from 'axios'
-import { tokenStorage } from '@/lib/tokenStorage'
 
 export const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'
 
 const REQUEST_TIMEOUT = 15000
-const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh']
+const PUBLIC_AUTH_PATHS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/me']
 
 export const api = axios.create({
   baseURL: API_URL,
   timeout: REQUEST_TIMEOUT,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -20,35 +20,6 @@ let sessionExpiredHandler = null
 
 export function setSessionExpiredHandler(handler) {
   sessionExpiredHandler = handler
-}
-
-api.interceptors.request.use((config) => {
-  const token = tokenStorage.getAccessToken()
-  if (token && !config.headers.Authorization) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
-
-async function requestNewAccessToken() {
-  const refreshToken = tokenStorage.getRefreshToken()
-  if (!refreshToken) {
-    throw new Error('Refresh token tidak tersedia')
-  }
-
-  // Memakai axios polos agar permintaan refresh tidak melewati interceptor ini lagi.
-  const response = await axios.post(
-    `${API_URL}/auth/refresh`,
-    { refreshToken },
-    { timeout: REQUEST_TIMEOUT },
-  )
-  const accessToken = response.data?.data?.accessToken
-  if (!accessToken) {
-    throw new Error('Respons refresh tidak berisi accessToken')
-  }
-
-  tokenStorage.setAccessToken(accessToken)
-  return accessToken
 }
 
 api.interceptors.response.use(
@@ -64,17 +35,15 @@ api.interceptors.response.use(
     original._retry = true
 
     try {
-      // Beberapa permintaan yang gagal bersamaan cukup memakai satu proses refresh.
+      // Beberapa permintaan yang gagal bersamaan cukup memakai satu proses refresh cookie di backend.
       if (!refreshRequest) {
-        refreshRequest = requestNewAccessToken().finally(() => {
+        refreshRequest = api.post('/auth/refresh').finally(() => {
           refreshRequest = null
         })
       }
-      const accessToken = await refreshRequest
-      original.headers.Authorization = `Bearer ${accessToken}`
+      await refreshRequest
       return api(original)
     } catch {
-      tokenStorage.clear()
       sessionExpiredHandler?.()
       return Promise.reject(error)
     }
@@ -106,18 +75,4 @@ export function getErrorMessage(error, fallback = 'Terjadi kesalahan. Silakan co
     return 'Server sedang bermasalah. Silakan coba beberapa saat lagi.'
   }
   return STATUS_MESSAGES[status] ?? fallback
-}
-
-export function getFieldErrors(error) {
-  const errors = error?.response?.data?.errors
-  if (!Array.isArray(errors)) {
-    return {}
-  }
-
-  return errors.reduce((result, item) => {
-    if (item?.field && item?.message && !result[item.field]) {
-      result[item.field] = item.message
-    }
-    return result
-  }, {})
 }

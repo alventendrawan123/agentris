@@ -1,27 +1,29 @@
-import { InvariantError } from '../exceptions/index.js'
-
-const validate = (schema, property = 'body') => (req, res, next) => {
-  const { error, value } = schema.validate(req[property], {
+const validate = (schema) => (req, res, next) => {
+  const { error, value } = schema.validate(req.body ?? {}, {
     abortEarly: false,
+    allowUnknown: false,
     stripUnknown: true,
   })
 
-  if (error) {
-    const message = error.details.map((detail) => detail.message).join('; ')
-    return next(new InvariantError(message || 'Validasi input gagal'))
-  }
+  if (error) return next(error)
 
-  if (property === 'query') {
-    Object.defineProperty(req, 'query', {
-      value,
-      writable: true,
-      configurable: true,
-      enumerable: true,
-    })
-  } else {
-    req[property] = value
-  }
+  req.validate = value
+  req.body = value
+  return next()
+}
+
+const validateQuery = (schema) => (req, res, next) => {
+  const { error, value } = schema.validate(req.query, {
+    abortEarly: false,
+    allowUnknown: false,
+    stripUnknown: true,
+  })
+
+  if (error) return next(error)
+
+  req.validate = value
   return next()
 }
 
 export default validate
+export { validateQuery }

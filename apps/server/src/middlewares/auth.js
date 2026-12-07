@@ -1,47 +1,26 @@
-import jwt from 'jsonwebtoken'
-import { AuthenticationError, AuthorizationError } from '../exceptions/index.js'
+import { ACCESS_TOKEN_COOKIE } from '../security/cookieOptions.js'
+import TokenManager from '../security/tokenManager.js'
+import response from '../utils/response.js'
 
-export const authenticate = (req, res, next) => {
-    const authHeader = req.headers.authorization
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers.authorization
+  const bearerToken = authHeader?.startsWith('Bearer ')
+    ? authHeader.split('Bearer ')[1].trim()
+    : null
+  const token = req.cookies?.[ACCESS_TOKEN_COOKIE] || bearerToken
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return next(new AuthenticationError('Token autentikasi tidak ditemukan'))
-    }
-
-    const token = authHeader.slice(7).trim()
-    if (!token) {
-        return next(new AuthenticationError('Token autentikasi tidak valid'))
-    }
-
-    const secret = process.env.JWT_ACCESS_SECRET
-    if (!secret) {
-        return next(new Error('JWT_ACCESS_SECRET belum dikonfigurasi di .env'))
-    }
-
+  if (token) {
     try {
-        const payload = jwt.verify(token, secret)
-        req.user = payload
-        return next()
-    } catch (err) {
-        if (err.name === 'TokenExpiredError') {
-            return next(new AuthenticationError('Token telah kedaluwarsa'))
-        }
-        return next(new AuthenticationError('Token autentikasi tidak valid'))
+      const user = TokenManager.verify(token, process.env.ACCESS_TOKEN_KEY)
+      req.user = user
+      return next()
+    } catch (error) {
+      return response(res, 401, error.message)
     }
+  }
+
+  return response(res, 401, 'Unauthorized')
 }
 
-export const authorize = (...allowedRoles) => (req, res, next) => {
-    if (!req.user) {
-        return next(new AuthenticationError('Autentikasi diperlukan'))
-    }
-
-    if (allowedRoles.length > 0 && !allowedRoles.includes(req.user.role)) {
-        return next(
-            new AuthorizationError('Anda tidak memiliki izin untuk mengakses resource ini'),
-        )
-    }
-
-    return next()
-}
-
-export default authenticate
+export { authenticateToken }
+export default authenticateToken

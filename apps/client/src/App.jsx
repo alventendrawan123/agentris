@@ -1,13 +1,13 @@
 import { Route, Routes } from 'react-router-dom'
-import GuestRoute from './components/auth/GuestRoute'
-import ProtectedRoute from './components/auth/ProtectedRoute'
-import Catatan from './pages/Catatan'
-import Dashboard from './pages/Dashboard'
-import Login from './pages/Login'
-import NotFound from './pages/NotFound'
-import Registration from './pages/Registration'
-import Riwayat from './pages/Riwayat'
-import Ulasan from './pages/Ulasan'
+import GuestRoute from '@/components/auth/GuestRoute'
+import ProtectedRoute from '@/components/auth/ProtectedRoute'
+import Catatan from '@/pages/Catatan'
+import Dashboard from '@/pages/Dashboard'
+import Login from '@/pages/Login'
+import NotFound from '@/pages/NotFound'
+import Registration from '@/pages/Registration'
+import Riwayat from '@/pages/Riwayat'
+import Ulasan from '@/pages/Ulasan'
 
 function App() {
   return (

@@ -22,4 +22,4 @@ router.get('/menus/:id', getMenuById)
 router.put('/menus/:id', validate(updateMenuSchema), updateMenu)
 router.delete('/menus/:id', deleteMenu)
 
-export default router
+export default router;

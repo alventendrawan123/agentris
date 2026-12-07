@@ -10,8 +10,12 @@ export async function registerRequest({ nama, email, password }) {
   return response.data.data
 }
 
-export async function logoutRequest(refreshToken) {
-  await api.post('/auth/logout', { refreshToken })
+export async function refreshRequest() {
+  await api.post('/auth/refresh')
+}
+
+export async function logoutRequest() {
+  await api.post('/auth/logout')
 }
 
 export async function getProfileRequest() {

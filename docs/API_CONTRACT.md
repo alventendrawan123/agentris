@@ -26,6 +26,7 @@ Frontend (Vite :5173)  ──▶  Backend API (Express :3000/api)  ──▶  Po
 > 2. Di Frontend (`apps/client`), seluruh fungsi HTTP Axios wajib ditempatkan di `apps/client/src/apis/` (jangan membuat `src/services/`). Di Backend (`apps/server`), setiap endpoint wajib diimplementasikan di `apps/server/src/services/<NamaDomain>/` (4 lapisan: `routes`, `validation`, `controller`, `repositories`) dan didaftarkan di `src/routes/index.js`. Lihat aturan lengkap di [START.md](START.md).
 > 3. Field sensitif seperti `sumberData` (`"aplikasi"` vs `"chat"`), harga menu resmi (`price`), dan kalkulasi `subtotal`/`total` **selalu ditentukan di Backend**.
 > 4. Mutasi transaksi via AI ChatBot (`pemasukan` / `pengeluaran`) **wajib melalui konfirmasi pengguna** (`POST /api/chat` → `POST /api/chat/confirm`) sebelum disimpan ke database.
+> 5. Pengelolaan & verifikasi JWT (`accessToken`, `refreshToken`) sepenuhnya ditangani di Backend (`src/security/tokenManager.js`, `src/middlewares/auth.js`, `src/services/Authentication/`). Frontend **tidak** menyimpan atau membaca token.
 
 ---
 
@@ -35,8 +36,8 @@ Frontend (Vite :5173)  ──▶  Backend API (Express :3000/api)  ──▶  Po
 ```http
 Content-Type: application/json
 Accept: application/json
-Authorization: Bearer <accessToken>   # wajib untuk endpoint terproteksi
 ```
+> **Autentikasi:** Memakai **cookie `HttpOnly`** (`accessToken` & `refreshToken`) yang diatur dan diverifikasi penuh oleh Backend. Frontend wajib memakai `withCredentials: true` dan tidak menyimpan token di JavaScript (`localStorage`/`sessionStorage`). *(Untuk pengujian di Postman/cURL, `authenticateToken` juga tetap menerima header `Authorization: Bearer <accessToken>`.)*
 
 ### Format Data
 - **Tanggal:** `YYYY-MM-DD` (WIB / `Asia/Jakarta`), contoh `"2026-12-03"`.
@@ -108,36 +109,36 @@ Seluruh endpoint Backend (`apps/server`) **hanya** menggunakan 3 bentuk JSON ber
 | :--- | :---: | :--- | :--- | :---: | :--- |
 | Backend | `GET` | `/` | Publik | Aktif | `src/index.js` — Cek server hidup |
 | Backend | `GET` | `/api/health` | Publik | Rencana | Cek status server, DB, & AI Service |
-| Backend | `POST` | `/api/auth/register` | Publik | Rencana | `services/Authentication` — Registrasi akun |
-| Backend | `POST` | `/api/auth/login` | Publik | Rencana | `services/Authentication` — Login JWT |
-| Backend | `POST` | `/api/auth/refresh` | Refresh Token | Rencana | `services/Authentication` — Perbarui `accessToken` |
-| Backend | `POST` | `/api/auth/logout` | Bearer | Rencana | `services/Authentication` — Cabut refresh token |
-| Backend | `GET` | `/api/auth/me` | Bearer | Rencana | `services/Authentication` — Profil user aktif |
-| Backend | `GET` | `/api/menus` | Bearer* | Aktif | `services/Menus` — Daftar menu (`?search=&kategori=&aktif=`) |
-| Backend | `GET` | `/api/menus/name/:name` | Bearer* | Aktif | `services/Menus` — Cari menu berdasarkan nama |
-| Backend | `GET` | `/api/menus/:id` | Bearer* | Aktif | `services/Menus` — Detail menu berdasarkan ID |
-| Backend | `POST` | `/api/menus` | Bearer* | Aktif | `services/Menus` — Tambah menu baru |
-| Backend | `PUT` | `/api/menus/:id` | Bearer* | Aktif | `services/Menus` — Perbarui menu |
-| Backend | `DELETE` | `/api/menus/:id` | Bearer* | Aktif | `services/Menus` — Hapus menu |
-| Backend | `GET` | `/api/catatan` | Bearer* | Aktif | `services/Catatan` — Gabungan pemasukan & pengeluaran + `balance` |
-| Backend | `GET` | `/api/penjualan` | Bearer* | Aktif | `services/Catatan` — Daftar pemasukan / nota penjualan |
-| Backend | `POST` | `/api/penjualan` | Bearer* | Aktif | `services/Catatan` — Simpan nota pemasukan |
-| Backend | `GET` | `/api/pengeluaran` | Bearer* | Aktif | `services/Catatan` — Daftar pengeluaran |
-| Backend | `POST` | `/api/pengeluaran` | Bearer* | Aktif | `services/Catatan` — Simpan pengeluaran (mendukung multi-item) |
-| Backend | `GET` | `/api/dashboard` | Bearer | Rencana | `services/Dashboard` — Saldo, grafik adaptif, top menu, transaksi terbaru, sentimen |
-| Backend | `GET` | `/api/riwayat` | Bearer | Rencana | `services/Dashboard` — Riwayat terfilter periode & tipe + pagination |
-| Backend | `GET` | `/api/ulasan` | Bearer | Rencana | `services/Ulasan` — Daftar ulasan & ringkasan sentimen |
-| Backend | `POST` | `/api/ulasan` | Bearer | Rencana | `services/Ulasan` — Simpan ulasan + analisis sentimen AI |
-| Backend | `DELETE` | `/api/ulasan/:id` | Bearer (`owner`) | Rencana | `services/Ulasan` — Hapus ulasan |
-| Backend | `GET` | `/api/chat/history` | Bearer | Rencana | `services/ChatBot` — Riwayat percakapan & status konfirmasi |
-| Backend | `POST` | `/api/chat` | Bearer | Rencana | `services/ChatBot` — Kirim pesan AI (task konfirmasi atau jawaban pertanyaan) |
-| Backend | `POST` | `/api/chat/confirm` | Bearer | Rencana | `services/ChatBot` — Setujui / batalkan konfirmasi eksekusi tool |
+| Backend | `POST` | `/api/auth/register` | Publik | Aktif | `services/Users` — Registrasi akun |
+| Backend | `POST` | `/api/auth/login` | Publik | Aktif | `services/Authentication` — Login JWT |
+| Backend | `POST` | `/api/auth/refresh` | Cookie `refreshToken` | Aktif | `services/Authentication` — Perbarui cookie `accessToken` |
+| Backend | `POST` | `/api/auth/logout` | Cookie `accessToken` | Aktif | `services/Authentication` — Hapus cookie & cabut refresh token |
+| Backend | `GET` | `/api/auth/me` | Cookie `accessToken` | Aktif | `services/Users` — Profil user aktif |
+| Backend | `GET` | `/api/menus` | Cookie* | Aktif | `services/Menus` — Daftar menu (`?search=&kategori=&aktif=`) |
+| Backend | `GET` | `/api/menus/name/:name` | Cookie* | Aktif | `services/Menus` — Cari menu berdasarkan nama |
+| Backend | `GET` | `/api/menus/:id` | Cookie* | Aktif | `services/Menus` — Detail menu berdasarkan ID |
+| Backend | `POST` | `/api/menus` | Cookie* | Aktif | `services/Menus` — Tambah menu baru |
+| Backend | `PUT` | `/api/menus/:id` | Cookie* | Aktif | `services/Menus` — Perbarui menu |
+| Backend | `DELETE` | `/api/menus/:id` | Cookie* | Aktif | `services/Menus` — Hapus menu |
+| Backend | `GET` | `/api/catatan` | Cookie* | Aktif | `services/Catatan` — Gabungan pemasukan & pengeluaran + `balance` |
+| Backend | `GET` | `/api/penjualan` | Cookie* | Aktif | `services/Catatan` — Daftar pemasukan / nota penjualan |
+| Backend | `POST` | `/api/penjualan` | Cookie* | Aktif | `services/Catatan` — Simpan nota pemasukan |
+| Backend | `GET` | `/api/pengeluaran` | Cookie* | Aktif | `services/Catatan` — Daftar pengeluaran |
+| Backend | `POST` | `/api/pengeluaran` | Cookie* | Aktif | `services/Catatan` — Simpan pengeluaran (mendukung multi-item) |
+| Backend | `GET` | `/api/dashboard` | Cookie `accessToken` | Rencana | `services/Dashboard` — Saldo, grafik adaptif, top menu, transaksi terbaru, sentimen |
+| Backend | `GET` | `/api/riwayat` | Cookie `accessToken` | Rencana | `services/Dashboard` — Riwayat terfilter periode & tipe + pagination |
+| Backend | `GET` | `/api/ulasan` | Cookie `accessToken` | Rencana | `services/Ulasan` — Daftar ulasan & ringkasan sentimen |
+| Backend | `POST` | `/api/ulasan` | Cookie `accessToken` | Rencana | `services/Ulasan` — Simpan ulasan + analisis sentimen AI |
+| Backend | `DELETE` | `/api/ulasan/:id` | Cookie (`owner`) | Rencana | `services/Ulasan` — Hapus ulasan |
+| Backend | `GET` | `/api/chat/history` | Cookie `accessToken` | Rencana | `services/ChatBot` — Riwayat percakapan & status konfirmasi |
+| Backend | `POST` | `/api/chat` | Cookie `accessToken` | Rencana | `services/ChatBot` — Kirim pesan AI (task konfirmasi atau jawaban pertanyaan) |
+| Backend | `POST` | `/api/chat/confirm` | Cookie `accessToken` | Rencana | `services/ChatBot` — Setujui / batalkan konfirmasi eksekusi tool |
 | AI Service | `GET` | `/health` | Internal | Aktif | Cek proses FastAPI |
 | AI Service | `POST` | `/classify` | Internal | Aktif | Klasifikasi 4 intent (`pemasukan`, `pengeluaran`, `rekap`, `di_luar_konteks`) |
 | AI Service | `POST` | `/extract` | Internal | Rencana | Ekstraksi item transaksi / parameter query rekap |
 | AI Service | `POST` | `/sentiment` | Internal | Rencana | Klasifikasi sentimen ulasan (`positif`, `netral`, `negatif`) |
 
-> `*` Middleware `authenticate` dipasang pada route `Menus` & `Catatan` setelah service `Authentication` aktif.
+> `*` Middleware `authenticateToken` dipasang pada route `Menus` & `Catatan` setelah service `Authentication` aktif.
 
 ---
 
@@ -225,7 +226,7 @@ sequenceDiagram
 
 ---
 
-### 5.2 Autentikasi & Otorisasi (`services/Authentication`)
+### 5.2 Pengguna & Autentikasi (`services/Users` & `services/Authentication`)
 
 Role pengguna: `owner` (akses penuh) dan `staff` (tanpa hapus ulasan).
 
@@ -271,14 +272,12 @@ Role pengguna: `owner` (akses penuh) dan `staff` (tanpa hapus ulasan).
 ```
 
 **Response `200 OK`:**
+Backend juga mengirim header `Set-Cookie: accessToken=...; HttpOnly` dan `Set-Cookie: refreshToken=...; HttpOnly; Path=/api/auth`. Token tidak dikembalikan di JSON body:
 ```json
 {
   "status": "success",
   "message": "Login berhasil",
   "data": {
-    "accessToken": "<jwt_access_token>",
-    "refreshToken": "<jwt_refresh_token>",
-    "expiresIn": 3600,
     "user": {
       "id": "USR-001",
       "nama": "Pak Tommy",
@@ -293,35 +292,21 @@ Role pengguna: `owner` (akses penuh) dan `staff` (tanpa hapus ulasan).
 
 ---
 
-#### `POST /api/auth/refresh`
-**Request Body:**
-```json
-{
-  "refreshToken": "<jwt_refresh_token>"
-}
-```
+#### `POST /api/auth/refresh` *(Cookie `refreshToken`)*
+Tidak membutuhkan request body; Backend membaca cookie `refreshToken` dan menerbitkan cookie `accessToken` baru.
 
 **Response `200 OK`:**
 ```json
 {
   "status": "success",
-  "message": "Token berhasil diperbarui",
-  "data": {
-    "accessToken": "<new_jwt_access_token>",
-    "expiresIn": 3600
-  }
+  "message": "Token berhasil diperbarui"
 }
 ```
 
 ---
 
-#### `POST /api/auth/logout` *(Bearer Token)*
-**Request Body:**
-```json
-{
-  "refreshToken": "<jwt_refresh_token>"
-}
-```
+#### `POST /api/auth/logout` *(Cookie `accessToken`)*
+Tidak membutuhkan request body; Backend menghapus cookie `accessToken` & `refreshToken` serta mencabut sesi di tabel `refresh_tokens`.
 
 **Response `200 OK`:**
 ```json
@@ -333,7 +318,7 @@ Role pengguna: `owner` (akses penuh) dan `staff` (tanpa hapus ulasan).
 
 ---
 
-#### `GET /api/auth/me` *(Bearer Token)*
+#### `GET /api/auth/me` *(Cookie `accessToken`)*
 **Response `200 OK`:**
 ```json
 {
@@ -1092,17 +1077,20 @@ Kontrak internal antara **Backend (`apps/server`)** dan **AI Service (`apps/ai-s
 
 - **Backend (`apps/server/.env`, salin dari `apps/server/.env.example`):**
   ```env
+  NODE_ENV=development
   HOST=localhost
   PORT=3000
   CLIENT_URL=http://localhost:5173
   AI_SERVICE_URL=http://localhost:8000
   DATABASE_URL_PRISMA="postgresql://user:password@localhost:5432/agentris?schema=public"
-  JWT_ACCESS_SECRET=your_access_secret
-  JWT_REFRESH_SECRET=your_refresh_secret
-  JWT_ACCESS_EXPIRES_IN=1h
-  JWT_REFRESH_EXPIRES_IN=7d
+  ACCESS_TOKEN_KEY=your_access_secret
+  REFRESH_TOKEN_KEY=your_refresh_secret
+  ACCESS_TOKEN_AGE=1h
+  REFRESH_TOKEN_AGE=7d
   ```
 - **Frontend (`apps/client/.env`, salin dari `apps/client/.env.example`):**
   ```env
   VITE_API_BASE_URL=http://localhost:3000/api
+  # Bypass sementara sebelum backend Authentication selesai (set false setelah login aktif)
+  VITE_DISABLE_AUTH_GUARD=true
   ```

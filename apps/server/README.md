@@ -27,15 +27,19 @@ apps/server/
 │   │   └── index.js                 # Barrel export semua exception
 │   │
 │   ├── middlewares/
-│   │   ├── auth.js                  # Middleware autentikasi & otorisasi (JWT)
+│   │   ├── auth.js                  # authenticateToken (cek access token dari cookie/Bearer)
 │   │   ├── error.js                 # Global error handler Express
 │   │   └── validate.js              # Middleware validasi request berbasis Joi
 │   │
 │   ├── routes/
 │   │   └── index.js                 # Agregasi seluruh router service (/api)
 │   │
+│   ├── security/
+│   │   ├── cookieOptions.js         # Konfigurasi cookie HttpOnly accessToken & refreshToken
+│   │   └── tokenManager.js          # Generate & verifikasi JWT access/refresh token
+│   │
 │   ├── services/                    # Modul fitur berbasis domain
-│   │   ├── Authentication/          # Fitur autentikasi (auth)
+│   │   ├── Authentication/          # Fitur autentikasi sesi (login, refreshToken, logout)
 │   │   ├── Catatan/                 # Fitur pencatatan pemasukan & pengeluaran
 │   │   │   ├── controller/
 │   │   │   │   └── catatanController.js
@@ -56,7 +60,8 @@ apps/server/
 │   │   │   │   └── index.js
 │   │   │   └── validation/
 │   │   │       └── schema.js
-│   │   └── Ulasan/                  # Fitur ulasan & sentimen pelanggan
+│   │   ├── Ulasan/                  # Fitur ulasan & sentimen pelanggan
+│   │   └── Users/                   # Fitur akun pengguna (register & profil /auth/me)
 │   │
 │   ├── utils/
 │   │   ├── prisma.js                # Singleton PrismaClient dengan PrismaPg adapter
@@ -77,13 +82,14 @@ apps/server/
 | :--- | :--- |
 | `src/index.js` | Inisialisasi Express, middleware global (`cors`, `express.json`), mounting `/api`, dan `errorHandler`. |
 | `src/routes/index.js` | Menghubungkan seluruh route dari setiap folder di `src/services/`. |
-| `src/middlewares/` | Middleware lintas fitur (validasi Joi, autentikasi, dan penanganan error global). |
+| `src/middlewares/` | Middleware lintas fitur (validasi Joi, `authenticateToken`, dan penanganan error global). |
+| `src/security/` | Pembuatan/verifikasi token JWT (`tokenManager.js`) dan konfigurasi cookie `HttpOnly` (`cookieOptions.js`). |
 | `src/exceptions/` | Kumpulan class error terstruktur agar controller cukup `throw new ...Error()` tanpa kirim manual `res.status()`. |
 | `src/utils/` | Utilitas bersama (`prisma.js` untuk koneksi DB, `response.js` untuk format JSON sukses/error). |
 | `prisma/` | Skema database (`schema.prisma`) dan riwayat migrasi SQL (`migrations/`). |
 
 Setiap fitur di `src/services/<NamaService>/` dibagi menjadi 4 lapisan:
-1. **`routes/index.js`** — Menentukan path HTTP, memasang middleware `authenticate`/`authorize`/`validate(...)`, lalu meneruskan ke controller.
+1. **`routes/index.js`** — Menentukan path HTTP, memasang middleware `authenticateToken` dan `validate(...)`, lalu meneruskan ke controller.
 2. **`validation/schema.js`** — Skema validasi payload **Joi**.
 3. **`controller/`** — Pelaksana alur bisnis: memproses input, memanggil repository, melempar exception bila ada kondisi gagal, dan mengirim response lewat `utils/response.js`.
 4. **`repositories/`** — Satu-satunya tempat melakukan query ke database menggunakan **Prisma Client**.
@@ -113,6 +119,7 @@ npm install
 ### Langkah 2 — Siapkan file `.env`
 Salin file `.env.example` menjadi `apps/server/.env`, lalu sesuaikan nilainya:
 ```env
+NODE_ENV=development
 HOST=localhost
 PORT=3000
 CLIENT_URL=http://localhost:5173
@@ -120,10 +127,10 @@ AI_SERVICE_URL=http://localhost:8000
 
 DATABASE_URL_PRISMA="postgresql://USER:PASSWORD@HOST:5432/NAMA_DB?sslmode=require"
 
-JWT_ACCESS_SECRET=ganti_dengan_secret_access_token_acak
-JWT_REFRESH_SECRET=ganti_dengan_secret_refresh_token_acak
-JWT_ACCESS_EXPIRES_IN=1h
-JWT_REFRESH_EXPIRES_IN=7d
+ACCESS_TOKEN_KEY=ganti_dengan_secret_access_token_acak
+REFRESH_TOKEN_KEY=ganti_dengan_secret_refresh_token_acak
+ACCESS_TOKEN_AGE=1h
+REFRESH_TOKEN_AGE=7d
 ```
 > **Catatan:** Jangan pernah melakukan `commit` file `.env` yang berisi kredensial/password asli ke Git.
 
@@ -173,6 +180,11 @@ Buka `http://localhost:3000/` di browser atau Postman/cURL. Jika berhasil, serve
 | Modul | Method | Endpoint | Keterangan |
 | :--- | :---: | :--- | :--- |
 | Health | `GET` | `/` | Cek status server aktif |
+| Users | `POST` | `/api/auth/register` | Registrasi akun baru |
+| Auth | `POST` | `/api/auth/login` | Login & set cookie `HttpOnly` (`accessToken` + `refreshToken`) |
+| Auth | `POST` | `/api/auth/refresh` | Perbarui cookie `accessToken` memakai cookie `refreshToken` |
+| Auth | `POST` | `/api/auth/logout` | Cabut refresh token & hapus cookie sesi |
+| Users | `GET` | `/api/auth/me` | Ambil profil pengguna aktif (terproteksi `authenticateToken`) |
 | Catatan | `GET` | `/api/catatan` | Ambil gabungan transaksi pemasukan & pengeluaran + ringkasan balance |
 | Catatan | `GET` | `/api/penjualan` | Ambil daftar transaksi pemasukan |
 | Catatan | `POST` | `/api/penjualan` | Tambah catatan pemasukan (nota penjualan) |

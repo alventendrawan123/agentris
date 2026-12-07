@@ -8,10 +8,12 @@ import RevenueChart from '@/components/dashboard/RevenueChart'
 import ReviewSentiment from '@/components/dashboard/ReviewSentiment'
 import Terlaris from '@/components/dashboard/Terlaris'
 import PageLayout from '@/components/layout/PageLayout'
+import { useAuth } from '@/hooks/useAuth'
 import { useDashboard } from '@/hooks/useDashboard'
 import { PERIOD_OPTIONS } from '@/utils/periodFilter'
 
 function Dashboard() {
+  const { user } = useAuth()
   const {
     period,
     setPeriod,
@@ -30,7 +32,7 @@ function Dashboard() {
   return (
     <PageLayout>
       <PageHeader
-        title="Halo, Pak Tommy"
+        title={`Halo, ${user?.nama || 'Pak Tommy'}`}
         actions={
           <DropdownSelect
             value={period}

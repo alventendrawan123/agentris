@@ -40,7 +40,7 @@ agentris/
 │   │       │   ├── riwayat/            # Daftar & item riwayat transaksi
 │   │       │   └── ui/                 # KHUSUS komponen primitif shadcn/ui
 │   │       ├── hooks/                  # Custom React hooks (state & konsumsi fungsi dari src/apis/)
-│   │       ├── lib/                    # Utilitas teknis ringan (utils.js / cn, tokenStorage.js)
+│   │       ├── lib/                    # Utilitas teknis ringan (utils.js / cn, authConfig.js)
 │   │       ├── utils/                  # Helper murni (date.js, formatRupiah.js, periodFilter.js, validasi form UI)
 │   │       ├── App.jsx
 │   │       ├── index.css
@@ -59,12 +59,14 @@ agentris/
 │   │       ├── index.js                # Entry point Express (CORS, express.json, mount /api, errorHandler)
 │   │       ├── routes/
 │   │       │   └── index.js            # SATU-SATUNYA tempat menggabungkan router semua service ke /api
-│   │       ├── middlewares/            # auth.js (authenticate, authorize), validate.js (Joi), error.js
+│   │       ├── middlewares/            # auth.js (authenticateToken), validate.js (Joi), error.js
+│   │       ├── security/               # tokenManager.js (generate/verify JWT) & cookieOptions.js
 │   │       ├── exceptions/             # ClientError, InvariantError (400), AuthenticationError (401), AuthorizationError (403), NotFoundError (404), ConflictError (409)
 │   │       ├── utils/                  # prisma.js (singleton PrismaClient), response.js (format JSON standar)
 │   │       ├── cache/                  # Modul caching opsional
 │   │       └── services/               # SEMUA fitur/domain Backend WAJIB berada di sini (pola 4 lapisan):
-│   │           ├── Authentication/     # routes/ | validation/ | controller/ | repositories/
+│   │           ├── Authentication/     # routes/ | validation/ | controller/ | repositories/ (login, refreshToken, logout)
+│   │           ├── Users/              # routes/ | validation/ | controller/ | repositories/ (register, getMe)
 │   │           ├── Menus/              # routes/ | validation/ | controller/ | repositories/
 │   │           ├── Catatan/            # routes/ | validation/ | controller/ | repositories/
 │   │           ├── Dashboard/          # routes/ | validation/ | controller/ | repositories/
@@ -107,10 +109,11 @@ Aturan berikut dibuat agar kode tetap terpisah rapi antara **Client**, **Server*
 
 | Status | Aturan Penempatan & Implementasi |
 | :--- | :--- |
-| **WAJIB** | Taruh konfigurasi Axios (instance, interceptor token, refresh token) dan fungsi request ke Backend **hanya** di `apps/client/src/apis/` (mis. `axiosClient.js`, `authApi.js`, `menuApi.js`, `catatanApi.js`, `dashboardApi.js`, `ulasanApi.js`, `chatApi.js`). |
+| **WAJIB** | Taruh konfigurasi Axios (`withCredentials: true`, auto-refresh cookie `401`) dan fungsi request ke Backend **hanya** di `apps/client/src/apis/` (mis. `axiosClient.js`, `authApi.js`, `menuApi.js`, `catatanApi.js`, `dashboardApi.js`, `ulasanApi.js`, `chatApi.js`). |
 | **WAJIB** | Pisahkan halaman (`src/pages/`), komponen UI (`src/components/<domain>/`), state/fetch hook (`src/hooks/`), context global (`src/context/`), dan helper murni (`src/utils/`). |
 | **WAJIB** | Gunakan `src/components/ui/` **khusus** untuk komponen primitif `shadcn/ui`. |
 | **DILARANG** | **Jangan pernah membuat folder `apps/client/src/services/`!** Penamaan `services/` khusus milik Backend (`apps/server/src/services/`) agar tidak membingungkan antara fungsi client dan backend. |
+| **DILARANG** | **Jangan menyimpan, membaca, atau memproses token JWT di `apps/client`** (`localStorage`, `sessionStorage`, decode JWT, ataupun header `Authorization` manual). Seluruh token dikelola & diverifikasi Backend melalui **cookie `HttpOnly`**; Axios di client cukup memakai `withCredentials: true`. |
 | **DILARANG** | **Jangan menaruh logika Backend di `apps/client`:** tidak boleh ada `prisma`, koneksi PostgreSQL, signing/verifikasi secret JWT, hashing password (`bcrypt`), atau endpoint Express di dalam `apps/client`. |
 | **DILARANG** | **Jangan memanggil `apps/ai-service` (`:8000`) atau API Gemini/DeepSeek secara langsung dari Frontend.** Seluruh permintaan AI wajib melewati Backend (`POST /api/chat`, `POST /api/ulasan`, dll.). |
 | **DILARANG** | **Jangan menaruh API key atau secret apa pun di `.env` Frontend** (semua variabel berawalan `VITE_` akan ikut ter-bundle dan terlihat publik di browser). |
@@ -120,11 +123,11 @@ Aturan berikut dibuat agar kode tetap terpisah rapi antara **Client**, **Server*
 
 | Status | Aturan Penempatan & Implementasi |
 | :--- | :--- |
-| **WAJIB** | Setiap fitur/domain baru **wajib** dibuat di dalam `apps/server/src/services/<NamaDomain>/` (gunakan domain yang sudah disiapkan: `Authentication`, `Menus`, `Catatan`, `Dashboard`, `Ulasan`, `ChatBot`). |
-| **WAJIB** | Setiap service di `src/services/<NamaDomain>/` **wajib** mengikuti pola **4 lapisan**: <br>1. `routes/index.js` — definisi endpoint HTTP, pasang middleware `authenticate`, `authorize`, dan `validate(...)` <br>2. `validation/schema.js` — skema validasi input berbasis **Joi** <br>3. `controller/` — alur bisnis, memanggil repository, melempar custom error, dan membalas lewat `utils/response.js` <br>4. `repositories/` — **satu-satunya** tempat menulis query database dengan **Prisma Client** (`src/utils/prisma.js`) |
+| **WAJIB** | Setiap fitur/domain baru **wajib** dibuat di dalam `apps/server/src/services/<NamaDomain>/` (gunakan domain yang sudah disiapkan: `Users`, `Authentication`, `Menus`, `Catatan`, `Dashboard`, `Ulasan`, `ChatBot`). |
+| **WAJIB** | Setiap service di `src/services/<NamaDomain>/` **wajib** mengikuti pola **4 lapisan**: <br>1. `routes/index.js` — definisi endpoint HTTP, pasang middleware `authenticateToken` dan `validate(...)` <br>2. `validation/schema.js` — skema validasi input berbasis **Joi** <br>3. `controller/` — alur bisnis, pengecekan role (`req.user.role`), panggil repository, lempar custom error, dan balas lewat `utils/response.js` <br>4. `repositories/` — **satu-satunya** tempat menulis query database dengan **Prisma Client** (`src/utils/prisma.js`) |
 | **WAJIB** | Daftarkan router dari setiap service ke **satu titik** di `apps/server/src/routes/index.js` (yang di-mount di `/api` oleh `src/index.js`). |
 | **WAJIB** | Untuk error 4xx (validasi, auth, not found, conflict), lempar class dari `src/exceptions/` (`InvariantError`, `AuthenticationError`, `AuthorizationError`, `NotFoundError`, `ConflictError`) agar ditangani seragam oleh `src/middlewares/error.js`. |
-| **WAJIB** | Gunakan middleware `authenticate` (dan `authorize('owner')` bila perlu) dari `src/middlewares/auth.js` pada seluruh endpoint terproteksi sesuai [API_CONTRACT.md](API_CONTRACT.md). |
+| **WAJIB** | Kelola pembuatan & verifikasi JWT **hanya** lewat `src/security/tokenManager.js` (serta opsi cookie di `src/security/cookieOptions.js`), dan proteksi endpoint memakai middleware `authenticateToken` dari `src/middlewares/auth.js`. Pengecekan role (`owner`/`staff`) dilakukan di controller via `req.user.role`. |
 | **DILARANG** | **Jangan membuat folder baru di luar konvensi** seperti `src/controllers/`, `src/models/`, atau `src/routers/` di root `apps/server/src/`, dan **jangan** menaruh route/handler fitur (seperti login/register) langsung di `src/index.js` atau di luar `src/services/<NamaDomain>/`. |
 | **DILARANG** | **Jangan menulis query `prisma.*` langsung di dalam `controller/` atau `routes/`.** |
 | **DILARANG** | **Jangan menulis `res.status(400).json(...)` manual** di controller untuk error standar; gunakan `throw new ...Error(...)`. |
@@ -133,18 +136,17 @@ Aturan berikut dibuat agar kode tetap terpisah rapi antara **Client**, **Server*
 
 Contoh nyata jika mengerjakan fitur **Login & Register (`Authentication`)**:
 
-- **Di Backend (`apps/server`) — seluruhnya di folder `Authentication`:**
-  1. `apps/server/src/services/Authentication/validation/schema.js` → Joi schema `registerSchema`, `loginSchema`, `refreshSchema`, `logoutSchema`
-  2. `apps/server/src/services/Authentication/repositories/authRepository.js` → query Prisma untuk tabel `User` & `RefreshToken`
-  3. `apps/server/src/services/Authentication/controller/authController.js` → logika register, login, refresh, logout, `getMe`
-  4. `apps/server/src/services/Authentication/routes/index.js` → `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`
-  5. Daftarkan router tersebut di `apps/server/src/routes/index.js` (`router.use(authRoutes)`).
+- **Di Backend (`apps/server`) — dipisah per tanggung jawab (`Users/`, `Authentication/`, & `security/`):**
+  1. `apps/server/src/security/tokenManager.js` & `cookieOptions.js` → generate/verify JWT & opsi cookie `HttpOnly`
+  2. `apps/server/src/services/Users/` → `register` (`POST /auth/register`) & `getMe` (`GET /auth/me`)
+  3. `apps/server/src/services/Authentication/` → `login` (`POST /auth/login`), `refreshToken` (`POST /auth/refresh`), & `logout` (`POST /auth/logout`)
+  4. Daftarkan kedua router tersebut di `apps/server/src/routes/index.js` (`router.use('/', userRoutes)` & `router.use('/', authRoutes)`).
 
-- **Di Frontend (`apps/client`) — hanya UI, state, & pemanggilan HTTP:**
-  1. `apps/client/src/apis/axiosClient.js` → instance Axios + interceptor `Authorization: Bearer` & auto-refresh
-  2. `apps/client/src/apis/authApi.js` → fungsi `loginRequest`, `registerRequest`, `logoutRequest`, `getProfileRequest` (memanggil `/auth/*`)
-  3. `apps/client/src/lib/tokenStorage.js` → simpan/baca token di `localStorage`
-  4. `apps/client/src/context/AuthProvider.jsx` & `src/hooks/useAuth.js` → state sesi login React
+- **Di Frontend (`apps/client`) — hanya UI, state, & pemanggilan HTTP (tanpa penyimpanan token):**
+  1. `apps/client/src/apis/axiosClient.js` → instance Axios (`withCredentials: true`) & auto-refresh cookie saat `401`
+  2. `apps/client/src/apis/authApi.js` → fungsi `loginRequest`, `registerRequest`, `refreshRequest`, `logoutRequest`, `getProfileRequest`
+  3. `apps/client/src/context/AuthProvider.jsx` & `src/hooks/useAuth.js` → state sesi user via `GET /api/auth/me`
+  4. `apps/client/src/hooks/useLoginForm.js` & `useRegistrationForm.js` → state & submit form auth
   5. `apps/client/src/components/auth/*` → komponen form auth, `ProtectedRoute`, `GuestRoute`
   6. `apps/client/src/pages/Login.jsx` & `src/pages/Registration.jsx` → halaman Login & Register
 
@@ -167,15 +169,17 @@ Contoh nyata jika mengerjakan fitur **Login & Register (`Authentication`)**:
 | Aplikasi | Variabel | Keterangan / Contoh Nilai |
 | :--- | :--- | :--- |
 | **`apps/client/.env`** | `VITE_API_BASE_URL` | Base URL Backend API, mis. `http://localhost:3000/api` |
+| **`apps/client/.env`** | `VITE_DISABLE_AUTH_GUARD` | Bypass sementara route terproteksi (`true` saat auth BE belum siap, `false` saat sudah aktif) |
+| **`apps/server/.env`** | `NODE_ENV` | `development` saat lokal, `production` saat deploy (mengaktifkan cookie `secure` + `sameSite=none`) |
 | **`apps/server/.env`** | `HOST` | Host server lokal, mis. `localhost` |
 | **`apps/server/.env`** | `PORT` | Port Express server, mis. `3000` |
 | **`apps/server/.env`** | `CLIENT_URL` | Origin Frontend untuk CORS, mis. `http://localhost:5173` |
 | **`apps/server/.env`** | `AI_SERVICE_URL` | URL internal FastAPI AI Service, mis. `http://localhost:8000` |
 | **`apps/server/.env`** | `DATABASE_URL_PRISMA` | Connection string PostgreSQL untuk Prisma ORM 7 |
-| **`apps/server/.env`** | `JWT_ACCESS_SECRET` | Secret key untuk access token JWT |
-| **`apps/server/.env`** | `JWT_REFRESH_SECRET` | Secret key untuk refresh token JWT |
-| **`apps/server/.env`** | `JWT_ACCESS_EXPIRES_IN` | Masa berlaku access token, mis. `1h` |
-| **`apps/server/.env`** | `JWT_REFRESH_EXPIRES_IN` | Masa berlaku refresh token, mis. `7d` |
+| **`apps/server/.env`** | `ACCESS_TOKEN_KEY` | Secret key untuk access token JWT |
+| **`apps/server/.env`** | `REFRESH_TOKEN_KEY` | Secret key untuk refresh token JWT |
+| **`apps/server/.env`** | `ACCESS_TOKEN_AGE` | Masa berlaku access token, mis. `1h` |
+| **`apps/server/.env`** | `REFRESH_TOKEN_AGE` | Masa berlaku refresh token, mis. `7d` |
 | **`apps/ai-service/.env`** | *(sesuai kebutuhan AE)* | API key LLM (mis. `GEMINI_API`) untuk ekstraksi draft di sisi AI Service |
 
 ---
@@ -215,7 +219,7 @@ cd apps/server
 npm install
 ```
 
-Salin `.env.example` menjadi `.env`, lalu isi kredensial PostgreSQL (`DATABASE_URL_PRISMA`) dan secret JWT (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`):
+Salin `.env.example` menjadi `.env`, lalu isi kredensial PostgreSQL (`DATABASE_URL_PRISMA`) dan secret JWT (`ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY`):
 ```bash
 # PowerShell:
 Copy-Item .env.example .env
@@ -308,7 +312,7 @@ Pastikan seluruh poin berikut terpenuhi sebelum push/PR:
 - [ ] **Tidak ada folder `apps/client/src/services/`** — seluruh request API di client masuk `apps/client/src/apis/`.
 - [ ] **Tidak ada logika backend/DB/AI langsung di `apps/client`** — semua akses DB & AI Service melewati `apps/server`.
 - [ ] **Setiap fitur baru di `apps/server` masuk `src/services/<NamaDomain>/`** dengan 4 lapisan (`routes/`, `validation/`, `controller/`, `repositories/`) dan terdaftar di `src/routes/index.js`.
-- [ ] **Nama variabel `.env` sesuai standar** di Bagian 4 (`VITE_API_BASE_URL`, `DATABASE_URL_PRISMA`, `JWT_ACCESS_SECRET`, dll.) dan diperbarui di `.env.example` jika ada penambahan variabel baru.
+- [ ] **Nama variabel `.env` sesuai standar** di Bagian 4 (`VITE_API_BASE_URL`, `DATABASE_URL_PRISMA`, `ACCESS_TOKEN_KEY`, `REFRESH_TOKEN_KEY`, dll.) dan diperbarui di `.env.example` jika ada penambahan variabel baru.
 - [ ] **Jika mengubah `prisma/schema.prisma`:** hasil migrasi (`prisma/migrations/`) ikut di-commit dan `DATABASE_SCHEMA.md` diperbarui.
 - [ ] **Jika menambah/mengubah endpoint:** `docs/API_CONTRACT.md` ikut diperbarui.
 - [ ] **Jika menambah library baru:** `package.json` & `package-lock.json` (FS) atau `requirements.txt` (AE/DS) ikut di-commit.
