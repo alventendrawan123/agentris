@@ -94,6 +94,7 @@ model Pengeluaran {
   userId        String?  @map("user_id") @db.VarChar(20)
   tanggal       DateTime @db.Date
   namaItem      String   @map("nama_item") @db.VarChar(150)
+  kategori      String   @default("Umum") @db.VarChar(30)
   keterangan    String?  @db.Text
   total         Int
   sumberData    String   @default("aplikasi") @map("sumber_data") @db.VarChar(20)
@@ -103,6 +104,7 @@ model Pengeluaran {
 
   @@index([tanggal], map: "idx_pengeluaran_tanggal")
   @@index([batchId], map: "idx_pengeluaran_batch_id")
+  @@index([kategori], map: "idx_pengeluaran_kategori")
   @@index([sumberData], map: "idx_pengeluaran_sumber_data")
   @@map("pengeluaran")
 }

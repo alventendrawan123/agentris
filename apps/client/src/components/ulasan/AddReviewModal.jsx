@@ -4,14 +4,9 @@ import FormField from '@/components/auth/FormField'
 import TextInput from '@/components/auth/TextInput'
 import DateInput from '@/components/common/DateInput'
 import DropdownSelect from '@/components/common/DropdownSelect'
-import { REVIEW_SOURCES } from '@/hooks/useUlasan'
 import { getTodayLocalDate } from '@/utils/date'
+import { SOURCE_OPTIONS } from '@/utils/reviews'
 import StarRating from './StarRating'
-
-const SOURCE_OPTIONS = REVIEW_SOURCES.map((source) => ({
-  label: source,
-  value: source,
-}))
 
 const RATING_LABELS = {
   1: 'Sangat kurang',
@@ -22,12 +17,13 @@ const RATING_LABELS = {
 }
 
 function AddReviewModal({ onClose, onSubmit }) {
-  const [sumber, setSumber] = useState('Google Maps')
+  const [sumber, setSumber] = useState('google_maps')
   const [namaPelanggan, setNamaPelanggan] = useState('')
   const [rating, setRating] = useState(5)
   const [tanggal, setTanggal] = useState(getTodayLocalDate)
   const [isiUlasan, setIsiUlasan] = useState('')
   const [errors, setErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -39,8 +35,9 @@ function AddReviewModal({ onClose, onSubmit }) {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting) return
 
     const nextErrors = {}
     if (isiUlasan.trim().length < 5) {
@@ -55,13 +52,19 @@ function AddReviewModal({ onClose, onSubmit }) {
       return
     }
 
-    onSubmit?.({
+    setIsSubmitting(true)
+    const result = await onSubmit?.({
       sumber,
       namaPelanggan,
       rating,
       isiUlasan,
       tanggal,
     })
+    setIsSubmitting(false)
+
+    if (result && !result.ok) {
+      setErrors({ isiUlasan: result.error })
+    }
   }
 
   return (
@@ -69,14 +72,14 @@ function AddReviewModal({ onClose, onSubmit }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-review-title"
-      className="fixed inset-0 z-[45] flex items-end justify-end bg-foreground/40 backdrop-blur-[2px] sm:items-stretch"
+      className="fixed inset-0 z-[45] flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-[2px]"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose?.()
         }
       }}
     >
-      <div className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border-t border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-2xl sm:border-t-0 sm:border-l sm:slide-in-from-right-4">
+      <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in zoom-in-95 duration-150">
         <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
           <div>
             <h2
@@ -86,7 +89,7 @@ function AddReviewModal({ onClose, onSubmit }) {
               Tambah Ulasan
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              AI otomatis mengelompokkan sentimen ke Positif atau Negatif.
+              Sentimen ulasan dianalisis otomatis oleh AI.
             </p>
           </div>
 
@@ -210,9 +213,10 @@ function AddReviewModal({ onClose, onSubmit }) {
 
             <button
               type="submit"
-              className="rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
+              disabled={isSubmitting}
+              className="rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
             >
-              Simpan Ulasan
+              {isSubmitting ? 'Menyimpan...' : 'Simpan Ulasan'}
             </button>
           </div>
         </form>

@@ -13,7 +13,7 @@ function DeleteReviewDialog({ review, onCancel, onConfirm }) {
 
   if (!review) return null
 
-  const displayName = review.namaPelanggan?.trim() || `Pengulas ${review.sumber}`
+  const displayName = review.namaPelanggan?.trim() || `Pengulas ${review.sumberLabel}`
 
   return (
     <div
@@ -37,7 +37,7 @@ function DeleteReviewDialog({ review, onCancel, onConfirm }) {
 
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Ulasan dari <span className="font-semibold text-foreground">{displayName}</span>{' '}
-          ({review.sumber}) akan dihapus dan statistik sentimen akan diperbarui.
+          ({review.sumberLabel}) akan dihapus dan statistik sentimen akan diperbarui.
         </p>
 
         <blockquote className="mt-3 rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground line-clamp-3">

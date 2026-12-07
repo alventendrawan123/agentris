@@ -2,7 +2,7 @@
 
 Dokumen ini adalah acuan bersama komunikasi data antara **Frontend (`apps/client`)**, **Backend (`apps/server`)**, dan **AI Service (`apps/ai-service`)**.
 
-> **Catatan Sinkronisasi:** Kontrak ini memakai format response sederhana yang seragam dengan `apps/server/src/utils/response.js` dan `apps/server/src/middlewares/error.js`, disinkronkan dengan endpoint aktual di `apps/server` (`Menus` & `Catatan`), skema database di [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), struktur folder di [START.md](START.md), serta implementasi aktual `apps/ai-service/app/main.py`.
+> **Catatan Sinkronisasi (7 Des 2026):** Kontrak ini memakai format response sederhana yang seragam dengan `apps/server/src/utils/response.js` dan `apps/server/src/middlewares/error.js`, disinkronkan dengan endpoint aktual di `apps/server` (`Menus`, `Catatan`, `Ulasan`), skema database di [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md), struktur folder di [START.md](START.md), serta implementasi aktual `apps/ai-service/app/main.py`.
 
 ---
 
@@ -114,22 +114,27 @@ Seluruh endpoint Backend (`apps/server`) **hanya** menggunakan 3 bentuk JSON ber
 | Backend | `POST` | `/api/auth/refresh` | Cookie `refreshToken` | Aktif | `services/Authentication` — Perbarui cookie `accessToken` |
 | Backend | `POST` | `/api/auth/logout` | Cookie `accessToken` | Aktif | `services/Authentication` — Hapus cookie & cabut refresh token |
 | Backend | `GET` | `/api/auth/me` | Cookie `accessToken` | Aktif | `services/Users` — Profil user aktif |
-| Backend | `GET` | `/api/menus` | Cookie* | Aktif | `services/Menus` — Daftar menu (`?search=&kategori=&aktif=`) |
-| Backend | `GET` | `/api/menus/name/:name` | Cookie* | Aktif | `services/Menus` — Cari menu berdasarkan nama |
-| Backend | `GET` | `/api/menus/:id` | Cookie* | Aktif | `services/Menus` — Detail menu berdasarkan ID |
-| Backend | `POST` | `/api/menus` | Cookie* | Aktif | `services/Menus` — Tambah menu baru |
-| Backend | `PUT` | `/api/menus/:id` | Cookie* | Aktif | `services/Menus` — Perbarui menu |
-| Backend | `DELETE` | `/api/menus/:id` | Cookie* | Aktif | `services/Menus` — Hapus menu |
-| Backend | `GET` | `/api/catatan` | Cookie* | Aktif | `services/Catatan` — Gabungan pemasukan & pengeluaran + `balance` |
-| Backend | `GET` | `/api/penjualan` | Cookie* | Aktif | `services/Catatan` — Daftar pemasukan / nota penjualan |
-| Backend | `POST` | `/api/penjualan` | Cookie* | Aktif | `services/Catatan` — Simpan nota pemasukan |
-| Backend | `GET` | `/api/pengeluaran` | Cookie* | Aktif | `services/Catatan` — Daftar pengeluaran |
-| Backend | `POST` | `/api/pengeluaran` | Cookie* | Aktif | `services/Catatan` — Simpan pengeluaran (mendukung multi-item) |
-| Backend | `GET` | `/api/dashboard` | Cookie `accessToken` | Rencana | `services/Dashboard` — Saldo, grafik adaptif, top menu, transaksi terbaru, sentimen |
-| Backend | `GET` | `/api/riwayat` | Cookie `accessToken` | Rencana | `services/Dashboard` — Riwayat terfilter periode & tipe + pagination |
-| Backend | `GET` | `/api/ulasan` | Cookie `accessToken` | Rencana | `services/Ulasan` — Daftar ulasan & ringkasan sentimen |
-| Backend | `POST` | `/api/ulasan` | Cookie `accessToken` | Rencana | `services/Ulasan` — Simpan ulasan + analisis sentimen AI |
-| Backend | `DELETE` | `/api/ulasan/:id` | Cookie (`owner`) | Rencana | `services/Ulasan` — Hapus ulasan |
+| Backend | `GET` | `/api/menus` | Cookie `accessToken` | Aktif | `services/Menus` — Daftar menu (`?search=&kategori=&aktif=`) |
+| Backend | `GET` | `/api/menus/name/:name` | Cookie `accessToken` | Aktif | `services/Menus` — Cari menu berdasarkan nama |
+| Backend | `GET` | `/api/menus/:id` | Cookie `accessToken` | Aktif | `services/Menus` — Detail menu berdasarkan ID |
+| Backend | `POST` | `/api/menus` | Cookie (`owner`) | Aktif | `services/Menus` — Tambah menu baru |
+| Backend | `PUT` | `/api/menus/:id` | Cookie (`owner`) | Aktif | `services/Menus` — Perbarui menu |
+| Backend | `DELETE` | `/api/menus/:id` | Cookie (`owner`) | Aktif | `services/Menus` — Hapus menu |
+| Backend | `GET` | `/api/catatan` | Cookie `accessToken` | Aktif | `services/Catatan` — Gabungan pemasukan & pengeluaran per item + `balance` (dipakai Dashboard & Riwayat) |
+| Backend | `GET` | `/api/penjualan` | Cookie `accessToken` | Aktif | `services/Catatan` — Daftar nota penjualan |
+| Backend | `POST` | `/api/penjualan` | Cookie `accessToken` | Aktif | `services/Catatan` — Simpan nota pemasukan |
+| Backend | `GET` | `/api/penjualan/:id` | Cookie `accessToken` | Aktif | `services/Catatan` — Detail 1 nota |
+| Backend | `PUT` | `/api/penjualan/:id` | Cookie `accessToken` | Aktif | `services/Catatan` — Ubah tanggal, pembeli, & item nota |
+| Backend | `DELETE` | `/api/penjualan/:id` | Cookie `accessToken` | Aktif | `services/Catatan` — Hapus nota beserta detailnya |
+| Backend | `GET` | `/api/pengeluaran` | Cookie `accessToken` | Aktif | `services/Catatan` — Daftar pengeluaran |
+| Backend | `POST` | `/api/pengeluaran` | Cookie `accessToken` | Aktif | `services/Catatan` — Simpan pengeluaran (multi-item + `kategori`) |
+| Backend | `PUT` | `/api/pengeluaran/:id` | Cookie `accessToken` | Aktif | `services/Catatan` — Ubah 1 item pengeluaran |
+| Backend | `DELETE` | `/api/pengeluaran/:id` | Cookie `accessToken` | Aktif | `services/Catatan` — Hapus 1 item pengeluaran |
+| Backend | `GET` | `/api/dashboard` | Cookie `accessToken` | Rencana | `services/Dashboard` — Agregasi di server. Saat ini Dashboard dihitung di Frontend dari `/api/catatan` & `/api/ulasan` |
+| Backend | `GET` | `/api/riwayat` | Cookie `accessToken` | Rencana | `services/Dashboard` — Riwayat + pagination. Saat ini Riwayat memakai `/api/catatan` |
+| Backend | `GET` | `/api/ulasan` | Cookie `accessToken` | Aktif | `services/Ulasan` — Daftar ulasan & ringkasan sentimen |
+| Backend | `POST` | `/api/ulasan` | Cookie `accessToken` | Aktif | `services/Ulasan` — Simpan ulasan + analisis sentimen AI (jika tersedia) |
+| Backend | `DELETE` | `/api/ulasan/:id` | Cookie (`owner`) | Aktif | `services/Ulasan` — Hapus ulasan |
 | Backend | `GET` | `/api/chat/history` | Cookie `accessToken` | Rencana | `services/ChatBot` — Riwayat percakapan & status konfirmasi |
 | Backend | `POST` | `/api/chat` | Cookie `accessToken` | Rencana | `services/ChatBot` — Kirim pesan AI (task konfirmasi atau jawaban pertanyaan) |
 | Backend | `POST` | `/api/chat/confirm` | Cookie `accessToken` | Rencana | `services/ChatBot` — Setujui / batalkan konfirmasi eksekusi tool |
@@ -138,7 +143,9 @@ Seluruh endpoint Backend (`apps/server`) **hanya** menggunakan 3 bentuk JSON ber
 | AI Service | `POST` | `/extract` | Internal | Rencana | Ekstraksi item transaksi / parameter query rekap |
 | AI Service | `POST` | `/sentiment` | Internal | Rencana | Klasifikasi sentimen ulasan (`positif`, `netral`, `negatif`) |
 
-> `*` Middleware `authenticateToken` dipasang pada route `Menus` & `Catatan` setelah service `Authentication` aktif.
+> Seluruh endpoint data memakai middleware `authenticateToken`. Baris bertanda Cookie (`owner`) juga memakai `authorizeRole('owner')`; role lain mendapat `403`.
+>
+> **Kanal penjualan:** `namaPembeli` (pemasukan) dan `kategori` (pengeluaran) hanya menerima `"Umum"`, `"GoFood"`, atau `"ShopeeFood"` (default `"Umum"`). Nilai lain ditolak dengan `400`.
 
 ---
 
@@ -367,6 +374,8 @@ Mencari daftar menu berdasarkan substring nama (case-insensitive). Mengembalikan
 #### `GET /api/menus/:id`
 Mengambil detail 1 menu berdasarkan `idMenu`. Mengembalikan `200 OK` dengan `data: { id, name, kategori, price, image, aktif, createdAt, updatedAt }` atau `404`.
 
+> `POST`, `PUT`, dan `DELETE` menu khusus role `owner` (`403` untuk role lain).
+
 #### `POST /api/menus`
 **Request Body:**
 ```json
@@ -416,8 +425,9 @@ Mengambil detail 1 menu berdasarkan `idMenu`. Mengembalikan `200 OK` dengan `dat
 ### 5.4 Catatan Transaksi (`services/Catatan`) *(Aktif)*
 
 #### `GET /api/catatan`
-Mengambil gabungan seluruh catatan pemasukan & pengeluaran beserta ringkasan `balance`.
-Query opsional: `startDate` (`YYYY-MM-DD`), `endDate` (`YYYY-MM-DD`), `sumberData` (`aplikasi` | `chat` | `sintetis` | `primer`).
+Mengambil gabungan seluruh catatan pemasukan & pengeluaran (1 baris per item) beserta ringkasan `balance`. Endpoint ini menjadi sumber data halaman **Dashboard** dan **Riwayat** di Frontend.
+Query opsional (divalidasi, `400` jika salah format): `startDate` (`YYYY-MM-DD`), `endDate` (`YYYY-MM-DD`), `sumberData` (`aplikasi` | `chat` | `sintetis` | `primer`).
+Baris pemasukan memuat `namaPembeli`, `menuId`, dan `hargaSatuan`; baris pengeluaran memuat `kategori` dan `keterangan`.
 
 **Response `200 OK`:**
 ```json
@@ -436,8 +446,11 @@ Query opsional: `startDate` (`YYYY-MM-DD`), `endDate` (`YYYY-MM-DD`), `sumberDat
         "transaksiId": "PJ-01148",
         "tanggal": "2026-12-03",
         "jam": "12:20",
+        "namaPembeli": "GoFood",
+        "menuId": "M001",
         "namaItem": "Soto Ayam",
         "jumlah": 3,
+        "hargaSatuan": 10000,
         "totalHarga": 30000,
         "tipe": "pemasukan",
         "createdAt": "2026-12-03T05:20:00.000Z"
@@ -448,6 +461,8 @@ Query opsional: `startDate` (`YYYY-MM-DD`), `endDate` (`YYYY-MM-DD`), `sumberDat
         "tanggal": "2026-12-03",
         "jam": "07:20",
         "namaItem": "Ayam 4 kg",
+        "kategori": "Umum",
+        "keterangan": null,
         "jumlah": 1,
         "totalHarga": 148000,
         "tipe": "pengeluaran",
@@ -507,7 +522,7 @@ Menyimpan 1 nota penjualan. Backend otomatis mengambil `name` & `price` resmi da
   ]
 }
 ```
-- Validasi: `tanggal` (wajib, `YYYY-MM-DD`), `namaPembeli` (opsional, default `"Umum"`, maks. 100 karakter), `items` (minimal 1 elemen; `menuId` wajib ada & aktif; `quantity` integer `>= 1`).
+- Validasi: `tanggal` (wajib, `YYYY-MM-DD`), `namaPembeli` (opsional, `"Umum"` | `"GoFood"` | `"ShopeeFood"`, default `"Umum"`), `items` (minimal 1 elemen; `menuId` wajib ada & aktif; `quantity` integer `>= 1`).
 
 **Response `201 Created`:**
 ```json
@@ -533,6 +548,40 @@ Menyimpan 1 nota penjualan. Backend otomatis mengambil `name` & `price` resmi da
 
 ---
 
+#### `GET /api/penjualan/:id`
+Mengembalikan `200 OK` dengan `data` berbentuk sama seperti 1 elemen `pemasukan` di atas, atau `404`.
+
+---
+
+#### `PUT /api/penjualan/:id`
+Mengganti tanggal, pembeli, dan seluruh item nota. Detail nota dibangun ulang dalam 1 transaksi database dan `totalTransaksi` dihitung ulang di Backend.
+- Item **lama** dikirim dengan `idDetail` → nama & harga historis saat nota dibuat **dipertahankan**.
+- Item **baru** dikirim dengan `menuId` → memakai nama & harga menu aktif saat ini.
+
+**Request Body:**
+```json
+{
+  "tanggal": "2026-12-03",
+  "namaPembeli": "ShopeeFood",
+  "items": [
+    { "idDetail": "PJ-01149-01", "quantity": 3 },
+    { "menuId": "M014", "quantity": 1 }
+  ]
+}
+```
+- Validasi: `tanggal` wajib, `namaPembeli` sesuai kanal, `items` minimal 1 elemen; setiap item wajib punya `idDetail` **atau** `menuId`, serta `quantity` integer `>= 1`.
+
+**Response `200 OK`:** `{ "status": "success", "message": "Nota berhasil diperbarui", "data": { ...format GET /api/penjualan/:id } }`.
+**Error:** `404` jika nota, `idDetail`, atau `menuId` (aktif) tidak ditemukan.
+
+---
+
+#### `DELETE /api/penjualan/:id`
+Menghapus nota beserta seluruh `penjualan_detail` (cascade).
+**Response `200 OK`:** `{ "status": "success", "message": "Nota berhasil dihapus" }`.
+
+---
+
 #### `GET /api/pengeluaran`
 Query opsional: `startDate`, `endDate`, `sumberData`.
 
@@ -551,6 +600,7 @@ Query opsional: `startDate`, `endDate`, `sumberData`.
         "tanggal": "2026-12-03",
         "jam": "08:15",
         "item": "Ayam 2 kilo",
+        "kategori": "Umum",
         "keterangan": null,
         "harga": 74000,
         "sumberData": "aplikasi",
@@ -564,19 +614,20 @@ Query opsional: `startDate`, `endDate`, `sumberData`.
 ---
 
 #### `POST /api/pengeluaran`
-Menyimpan 1 atau beberapa item pengeluaran dalam 1 transaksi atomik. Jika lebih dari 1 item, Backend otomatis membuat `batchId`.
+Menyimpan 1 atau beberapa item pengeluaran dalam 1 transaksi atomik. Jika lebih dari 1 item, Backend otomatis membuat `batchId`. Seluruh item dalam 1 request memakai `kategori` yang sama.
 
 **Request Body:**
 ```json
 {
   "tanggal": "2026-12-03",
+  "kategori": "Umum",
   "items": [
     { "item": "Ayam 2 kilo", "harga": 74000 },
     { "item": "Bumbu racik", "harga": 15000 }
   ]
 }
 ```
-- Validasi: `tanggal` (wajib, `YYYY-MM-DD`), `items` (minimal 1 elemen; `item` 1–150 karakter; `harga` integer `>= 1`; `keterangan` opsional).
+- Validasi: `tanggal` (wajib, `YYYY-MM-DD`), `kategori` (opsional, `"Umum"` | `"GoFood"` | `"ShopeeFood"`, default `"Umum"`), `items` (minimal 1 elemen; `item` 1–150 karakter; `harga` integer `>= 1`; `keterangan` opsional).
 
 **Response `201 Created`:**
 ```json
@@ -587,6 +638,7 @@ Menyimpan 1 atau beberapa item pengeluaran dalam 1 transaksi atomik. Jika lebih 
     "batchId": "BATCH-20261203-1234",
     "tanggal": "2026-12-03",
     "jam": "08:15",
+    "kategori": "Umum",
     "sumberData": "aplikasi",
     "totalItem": 2,
     "totalBelanja": 89000,
@@ -597,6 +649,7 @@ Menyimpan 1 atau beberapa item pengeluaran dalam 1 transaksi atomik. Jika lebih 
         "tanggal": "2026-12-03",
         "jam": "08:15",
         "item": "Ayam 2 kilo",
+        "kategori": "Umum",
         "keterangan": null,
         "harga": 74000,
         "sumberData": "aplikasi",
@@ -618,9 +671,29 @@ Menyimpan 1 atau beberapa item pengeluaran dalam 1 transaksi atomik. Jika lebih 
 }
 ```
 
+#### `PUT /api/pengeluaran/:id`
+Memperbarui 1 item pengeluaran. **Request Body** *(minimal 1 field)*:
+```json
+{
+  "tanggal": "2026-12-03",
+  "kategori": "GoFood",
+  "item": "Kemasan GoFood",
+  "harga": 25000,
+  "keterangan": "Kemasan pesanan online"
+}
+```
+**Response `200 OK`:** `{ "status": "success", "message": "Pengeluaran berhasil diperbarui", "data": { ...format item GET /api/pengeluaran } }`. **Error:** `404` jika ID tidak ditemukan.
+
+---
+
+#### `DELETE /api/pengeluaran/:id`
+**Response `200 OK`:** `{ "status": "success", "message": "Pengeluaran berhasil dihapus" }`.
+
 ---
 
 ### 5.5 Dashboard & Riwayat (`services/Dashboard`)
+
+> **Status:** Rencana. Selama endpoint ini belum ada, Frontend menghitung saldo, grafik, menu terlaris, dan transaksi terbaru dari `GET /api/catatan`, serta ringkasan sentimen dari `GET /api/ulasan`, untuk rentang tanggal periode yang dipilih.
 
 #### `GET /api/dashboard`
 Query: `period` (`"hari"` | `"minggu"` | `"bulan"` | `"tahun"` | `"custom"`, default `"minggu"`), serta `startDate` & `endDate` (wajib jika `period=custom`).
@@ -721,10 +794,12 @@ Query: `period` (default `"bulan"`), `startDate`, `endDate`, `type` (`"semua"` |
 
 ---
 
-### 5.6 Ulasan Pelanggan & Sentimen (`services/Ulasan`)
+### 5.6 Ulasan Pelanggan & Sentimen (`services/Ulasan`) *(Aktif)*
+
+Kode `sumber`: `google_maps`, `gofood`, `shopeefood`, `manual` (Frontend menampilkan labelnya: Google Maps, GoFood, ShopeeFood, Manual).
 
 #### `GET /api/ulasan`
-Query opsional: `period`, `startDate`, `endDate`, `sentimen` (`semua` | `positif` | `netral` | `negatif`), `sumber` (`semua` | `google_maps` | `gofood` | `shopeefood` | `manual`), `search`, `page`, `limit`.
+Query opsional (divalidasi): `startDate`, `endDate` (`YYYY-MM-DD`), `sentimen` (`positif` | `netral` | `negatif`), `sumber` (kode di atas), `search` (cari di isi ulasan / nama pelanggan). Belum ada pagination.
 
 **Response `200 OK`:**
 ```json
@@ -735,31 +810,27 @@ Query opsional: `period`, `startDate`, `endDate`, `sentimen` (`semua` | `positif
     "summary": {
       "total": 12,
       "positif": 8,
-      "netral": 1,
+      "netral": 0,
       "negatif": 3,
+      "belumDianalisis": 1,
       "positifPct": 67,
-      "netralPct": 8,
+      "netralPct": 0,
       "negatifPct": 25,
       "averageRating": 4.2
     },
     "reviews": [
       {
-        "id": "REV-001",
+        "id": "REV-00001",
         "sumber": "google_maps",
         "namaPelanggan": "Budi Santoso",
         "rating": 5,
         "isiUlasan": "Soto ayamnya gurih dan porsinya pas.",
         "sentimen": "positif",
         "confidence": 0.94,
-        "tanggal": "2026-12-03"
+        "tanggal": "2026-12-03",
+        "createdAt": "2026-12-03T05:20:00.000Z"
       }
-    ],
-    "pagination": {
-      "page": 1,
-      "limit": 20,
-      "total": 12,
-      "totalPages": 1
-    }
+    ]
   }
 }
 ```
@@ -767,7 +838,7 @@ Query opsional: `period`, `startDate`, `endDate`, `sentimen` (`semua` | `positif
 ---
 
 #### `POST /api/ulasan`
-Backend meneruskan teks ulasan ke AI Service (`POST /sentiment`) untuk melabeli `sentimen` & `confidence` sebelum disimpan.
+Menyimpan 1–50 ulasan. Backend meneruskan teks ke AI Service (`POST /sentiment`, timeout 8 detik) untuk mengisi `sentimen` & `confidence`. **Jika AI Service belum tersedia, ulasan tetap disimpan dengan `sentimen: null` dan `confidence: null`** (ditampilkan sebagai "Belum dianalisis" di Frontend).
 
 **Request Body:**
 ```json
@@ -783,23 +854,25 @@ Backend meneruskan teks ulasan ke AI Service (`POST /sentiment`) untuk melabeli 
   ]
 }
 ```
+- Validasi: `sumber` (kode di atas, default `manual`), `namaPelanggan` (opsional, maks. 100), `rating` (opsional, integer 1–5 atau `null`), `isiUlasan` (wajib, 5–2000 karakter), `tanggal` (wajib, `YYYY-MM-DD`).
 
 **Response `201 Created`:**
 ```json
 {
   "status": "success",
-  "message": "1 ulasan berhasil disimpan dan dianalisis",
+  "message": "1 ulasan berhasil disimpan",
   "data": {
     "saved": [
       {
-        "id": "REV-013",
+        "id": "REV-00013",
         "sumber": "google_maps",
         "namaPelanggan": "Budi Santoso",
         "rating": 5,
         "isiUlasan": "Soto ayamnya gurih dan porsinya pas.",
         "sentimen": "positif",
         "confidence": 0.94,
-        "tanggal": "2026-12-03"
+        "tanggal": "2026-12-03",
+        "createdAt": "2026-12-03T05:20:00.000Z"
       }
     ]
   }
@@ -808,7 +881,7 @@ Backend meneruskan teks ulasan ke AI Service (`POST /sentiment`) untuk melabeli 
 
 ---
 
-#### `DELETE /api/ulasan/:id` *(Bearer Token — khusus `owner`)*
+#### `DELETE /api/ulasan/:id` *(Cookie — khusus `owner`)*
 **Response `200 OK`:**
 ```json
 {
@@ -816,10 +889,13 @@ Backend meneruskan teks ulasan ke AI Service (`POST /sentiment`) untuk melabeli 
   "message": "Ulasan berhasil dihapus"
 }
 ```
+**Error:** `403` untuk role selain `owner`, `404` jika ID tidak ditemukan.
 
 ---
 
 ### 5.7 AI ChatBot (`services/ChatBot`)
+
+> **Status:** Rencana (Backend belum mengimplementasikan route `/api/chat`). Frontend (`src/apis/chatApi.js`, `src/hooks/useChatBot.js`) sudah memanggil `POST /api/chat` dan `POST /api/chat/confirm` sesuai kontrak di bawah; selama endpoint belum ada, chatbot menampilkan pesan bahwa asisten belum aktif. Respons demo di Frontend sudah dihapus.
 
 #### `POST /api/chat`
 Mengirim teks pesan ke asisten Agentris.
@@ -1091,6 +1167,6 @@ Kontrak internal antara **Backend (`apps/server`)** dan **AI Service (`apps/ai-s
 - **Frontend (`apps/client/.env`, salin dari `apps/client/.env.example`):**
   ```env
   VITE_API_BASE_URL=http://localhost:3000/api
-  # Bypass sementara sebelum backend Authentication selesai (set false setelah login aktif)
-  VITE_DISABLE_AUTH_GUARD=true
+  # Seluruh API data wajib login, jadi biarkan false
+  VITE_DISABLE_AUTH_GUARD=false
   ```

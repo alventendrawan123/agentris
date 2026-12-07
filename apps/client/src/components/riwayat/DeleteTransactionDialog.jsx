@@ -15,7 +15,6 @@ function DeleteTransactionDialog({ transaction, onCancel, onConfirm }) {
   if (!transaction) return null
 
   const isIncome = transaction.tipe === 'pemasukan'
-  const code = transaction.transaksiId || transaction.id
   const total = isIncome
     ? (transaction.items ?? []).reduce(
         (sum, item) => sum + item.jumlah * item.hargaSatuan,
@@ -40,7 +39,7 @@ function DeleteTransactionDialog({ transaction, onCancel, onConfirm }) {
           id="delete-tx-title"
           className="text-xl font-bold text-foreground"
         >
-          {isIncome ? `Hapus nota ${code}?` : `Hapus pengeluaran ${code}?`}
+          {isIncome ? 'Hapus nota ini?' : 'Hapus pengeluaran ini?'}
         </h2>
 
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

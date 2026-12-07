@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Trash2, X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import FormField from '@/components/auth/FormField'
 import TextInput from '@/components/auth/TextInput'
+import DropdownSelect from '@/components/common/DropdownSelect'
 import { cn } from '@/lib/utils'
 
-function MenuFormDrawer({
+const OTHER_CATEGORY = '__lainnya__'
+
+function MenuFormModal({
   menu = null,
   categories = [],
   onClose,
@@ -13,16 +16,31 @@ function MenuFormDrawer({
 }) {
   const isEditing = Boolean(menu)
 
+  const initialCategory = menu?.kategori ?? categories[0] ?? ''
+  const startsAsOther =
+    !initialCategory || !categories.includes(initialCategory)
+
   const [name, setName] = useState(menu?.name ?? '')
-  const [kategori, setKategori] = useState(
-    menu?.kategori ?? categories[0] ?? 'Soto',
+  const [categoryChoice, setCategoryChoice] = useState(
+    startsAsOther ? OTHER_CATEGORY : initialCategory,
+  )
+  const [customCategory, setCustomCategory] = useState(
+    startsAsOther ? initialCategory : '',
   )
   const [price, setPrice] = useState(
     menu?.price !== undefined ? String(menu.price) : '',
   )
-  const [image, setImage] = useState(menu?.image ?? '')
   const [aktif, setAktif] = useState(menu ? menu.aktif !== false : true)
   const [errors, setErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const isOtherCategory = categoryChoice === OTHER_CATEGORY
+  const kategori = isOtherCategory ? customCategory : categoryChoice
+
+  const categoryOptions = [
+    ...categories.map((cat) => ({ label: cat, value: cat })),
+    { label: 'Lainnya…', value: OTHER_CATEGORY },
+  ]
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -34,8 +52,12 @@ function MenuFormDrawer({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose])
 
-  const handleSubmit = (event) => {
+  const clearError = (field) =>
+    setErrors((prev) => ({ ...prev, [field]: undefined }))
+
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting) return
 
     const nextErrors = {}
     if (!name.trim()) {
@@ -60,14 +82,15 @@ function MenuFormDrawer({
       return
     }
 
-    const result = onSave?.({
+    setIsSubmitting(true)
+    const result = await onSave?.({
       id: menu?.id,
       name: name.trim(),
       kategori: kategori.trim(),
       price: Math.round(parsedPrice),
-      image: image.trim() || null,
       aktif,
     })
+    setIsSubmitting(false)
 
     if (result && !result.ok && result.error) {
       setErrors({ name: result.error })
@@ -78,27 +101,27 @@ function MenuFormDrawer({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="menu-drawer-title"
-      className="fixed inset-0 z-[45] flex items-end justify-end bg-foreground/40 backdrop-blur-[2px] sm:items-stretch"
+      aria-labelledby="menu-modal-title"
+      className="fixed inset-0 z-[45] flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-[2px]"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose?.()
         }
       }}
     >
-      <div className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border-t border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-2xl sm:border-t-0 sm:border-l sm:slide-in-from-right-4">
+      <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in zoom-in-95 duration-150">
         <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
           <div>
             <h2
-              id="menu-drawer-title"
+              id="menu-modal-title"
               className="text-xl font-bold text-foreground"
             >
-              {isEditing ? `Edit Menu (${menu.id})` : 'Tambah Menu Baru'}
+              {isEditing ? 'Edit Menu' : 'Tambah Menu Baru'}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {isEditing
-                ? 'Perbarui detail harga, kategori, atau ketersediaan menu.'
-                : 'Menu baru otomatis tersedia di kasir bila status aktif.'}
+                ? 'Perbarui nama, kategori, atau harga menu.'
+                : 'Menu baru otomatis tersedia di kasir.'}
             </p>
           </div>
 
@@ -106,7 +129,7 @@ function MenuFormDrawer({
             type="button"
             onClick={onClose}
             aria-label="Tutup form menu"
-            className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -115,7 +138,7 @@ function MenuFormDrawer({
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="flex flex-1 min-h-0 flex-col"
+          className="flex min-h-0 flex-1 flex-col"
         >
           <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
             <FormField id="menu-name" label="Nama menu" error={errors.name}>
@@ -125,11 +148,12 @@ function MenuFormDrawer({
                 value={name}
                 onChange={(event) => {
                   setName(event.target.value)
-                  setErrors((prev) => ({ ...prev, name: undefined }))
+                  clearError('name')
                 }}
                 placeholder="Contoh: Soto Ayam"
                 maxLength={100}
                 aria-invalid={Boolean(errors.name)}
+                autoFocus
               />
             </FormField>
 
@@ -137,50 +161,37 @@ function MenuFormDrawer({
               id="menu-category"
               label="Kategori"
               error={errors.kategori}
-              hint="Pilih kategori yang ada atau ketik kategori baru."
             >
-              <TextInput
-                id="menu-category"
-                type="text"
-                value={kategori}
-                onChange={(event) => {
-                  setKategori(event.target.value)
-                  setErrors((prev) => ({ ...prev, kategori: undefined }))
+              <DropdownSelect
+                value={categoryChoice}
+                onChange={(value) => {
+                  setCategoryChoice(value)
+                  clearError('kategori')
                 }}
-                placeholder="Contoh: Soto, Penyetan, Minuman"
-                maxLength={50}
-                aria-invalid={Boolean(errors.kategori)}
+                options={categoryOptions}
+                ariaLabel="Pilih kategori menu"
+                align="start"
+                className="w-full"
               />
 
-              {categories.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {categories.map((cat) => {
-                    const isSelected =
-                      kategori.trim().toLowerCase() === cat.toLowerCase()
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => {
-                          setKategori(cat)
-                          setErrors((prev) => ({ ...prev, kategori: undefined }))
-                        }}
-                        className={cn(
-                          'rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
-                          isSelected
-                            ? 'bg-foreground text-background'
-                            : 'border border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground',
-                        )}
-                      >
-                        {cat}
-                      </button>
-                    )
-                  })}
-                </div>
+              {isOtherCategory && (
+                <TextInput
+                  id="menu-category-custom"
+                  type="text"
+                  value={customCategory}
+                  onChange={(event) => {
+                    setCustomCategory(event.target.value)
+                    clearError('kategori')
+                  }}
+                  placeholder="Tulis kategori baru, mis. Gorengan"
+                  maxLength={50}
+                  aria-label="Kategori baru"
+                  aria-invalid={Boolean(errors.kategori)}
+                />
               )}
             </FormField>
 
-            <FormField id="menu-price" label="Harga satuan" error={errors.price}>
+            <FormField id="menu-price" label="Harga" error={errors.price}>
               <div className="relative">
                 <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base font-medium text-muted-foreground">
                   Rp
@@ -194,7 +205,7 @@ function MenuFormDrawer({
                   value={price}
                   onChange={(event) => {
                     setPrice(event.target.value)
-                    setErrors((prev) => ({ ...prev, price: undefined }))
+                    clearError('price')
                   }}
                   placeholder="10000"
                   aria-invalid={Boolean(errors.price)}
@@ -203,107 +214,70 @@ function MenuFormDrawer({
               </div>
             </FormField>
 
-            <FormField
-              id="menu-image"
-              label="URL foto menu"
-              hint="Opsional — biarkan kosong jika tidak memakai gambar."
-            >
-              <TextInput
-                id="menu-image"
-                type="url"
-                value={image}
-                onChange={(event) => setImage(event.target.value)}
-                placeholder="https://..."
-              />
-
-              {image.trim() && (
-                <div className="mt-2 aspect-4/3 w-full overflow-hidden rounded-xl border border-border bg-background">
-                  <img
-                    src={image.trim()}
-                    alt={name || 'Pratinjau menu'}
-                    className="h-full w-full object-cover"
-                    onError={(event) => {
-                      event.currentTarget.style.display = 'none'
-                    }}
-                  />
-                </div>
-              )}
-            </FormField>
-
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/60 px-4 py-3.5">
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  Tersedia di kasir
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {aktif
-                    ? 'Menu muncul di halaman Catat Pemasukan.'
-                    : 'Menu disembunyikan sementara (ditandai Habis).'}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={aktif}
-                aria-label="Status ketersediaan menu"
-                onClick={() => setAktif((prev) => !prev)}
-                className={cn(
-                  'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer',
-                  aktif ? 'bg-emerald-600' : 'bg-secondary',
-                )}
-              >
-                <span
-                  className={cn(
-                    'inline-block h-5 w-5 rounded-full bg-card shadow-xs transition-transform',
-                    aktif ? 'translate-x-5.5' : 'translate-x-0.5',
-                  )}
-                />
-              </button>
-            </div>
-
             {isEditing && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
-                <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-rose-800">
-                      Zona Berbahaya
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-rose-700">
-                      Jika menu hanya sedang habis atau tidak dijual sementara,
-                      cukup matikan tombol <strong>Tersedia di kasir</strong> di
-                      atas agar data katalog tetap tersimpan.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => onRequestDelete?.(menu)}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-card px-3.5 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-600 hover:text-white cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>Hapus Menu Permanen</span>
-                    </button>
-                  </div>
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-background/60 px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    Tersedia di kasir
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {aktif ? 'Menu tampil di kasir.' : 'Ditandai habis.'}
+                  </p>
                 </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={aktif}
+                  aria-label="Status ketersediaan menu"
+                  onClick={() => setAktif((prev) => !prev)}
+                  className={cn(
+                    'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer',
+                    aktif ? 'bg-emerald-600' : 'bg-secondary',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'inline-block h-5 w-5 rounded-full bg-card shadow-xs transition-transform',
+                      aktif ? 'translate-x-5.5' : 'translate-x-0.5',
+                    )}
+                  />
+                </button>
               </div>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border px-6 py-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-border bg-card px-5 py-3 text-base font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
-            >
-              Batal
-            </button>
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-6 py-4">
+            {isEditing ? (
+              <button
+                type="button"
+                onClick={() => onRequestDelete?.(menu)}
+                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 cursor-pointer"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Hapus</span>
+              </button>
+            ) : (
+              <span />
+            )}
 
-            <button
-              type="submit"
-              className="rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
-            >
-              {isEditing ? 'Simpan Perubahan' : 'Simpan Menu'}
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-border bg-card px-4 py-2.5 text-base font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+              >
+                Batal
+              </button>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="rounded-xl bg-primary px-5 py-2.5 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+              >
+                {isSubmitting ? 'Menyimpan...' : 'Simpan'}
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -311,4 +285,4 @@ function MenuFormDrawer({
   )
 }
 
-export default MenuFormDrawer
+export default MenuFormModal

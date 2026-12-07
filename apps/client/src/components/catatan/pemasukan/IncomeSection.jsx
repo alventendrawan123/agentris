@@ -1,19 +1,17 @@
 import { useMemo, useState } from 'react'
 import DateInput from '@/components/common/DateInput'
+import EmptyState from '@/components/common/EmptyState'
 import Search from '@/components/common/Search'
 import { useBasket } from '@/hooks/useBasket'
-import { useMenusData } from '@/lib/mockStore'
+import { useMenus } from '@/hooks/useMenus'
 import { cn } from '@/lib/utils'
+import { DEFAULT_CHANNEL } from '@/utils/channels'
 import { getTodayLocalDate } from '@/utils/date'
 import Basket from './Basket'
 import MenuItems from './MenuItems'
 
 function IncomeSection({ onSubmit, onInteract }) {
-  const allMenus = useMenusData()
-  const activeMenus = useMemo(
-    () => allMenus.filter((item) => item.aktif !== false),
-    [allMenus],
-  )
+  const { activeMenus, loading, error } = useMenus()
 
   const categories = useMemo(
     () => [
@@ -28,6 +26,8 @@ function IncomeSection({ onSubmit, onInteract }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeCategory, setActiveCategory] = useState('Semua')
   const [transactionDate, setTransactionDate] = useState(getTodayLocalDate)
+  const [buyer, setBuyer] = useState(DEFAULT_CHANNEL)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const basket = useBasket(activeMenus)
 
   const effectiveCategory = categories.includes(activeCategory)
@@ -63,20 +63,30 @@ function IncomeSection({ onSubmit, onInteract }) {
     basket.decrease(id)
   }
 
-  const handleConfirmOrder = () => {
+  const handleConfirmOrder = async () => {
     if (basket.items.length === 0 || !transactionDate) {
       onSubmit?.({ ok: false })
       return
     }
 
-    onSubmit?.({
+    setIsSubmitting(true)
+    const saved = await onSubmit?.({
       ok: true,
       data: {
         tanggal: transactionDate,
-        items: basket.items,
+        namaPembeli: buyer,
+        items: basket.items.map((item) => ({
+          menuId: item.id,
+          quantity: item.quantity,
+        })),
       },
     })
-    basket.reset()
+    setIsSubmitting(false)
+
+    if (saved) {
+      basket.reset()
+      setBuyer(DEFAULT_CHANNEL)
+    }
   }
 
   return (
@@ -119,7 +129,18 @@ function IncomeSection({ onSubmit, onInteract }) {
         </div>
 
         <div className="flex-1 min-h-0">
-          <MenuItems items={filteredMenus} onAdd={handleIncrease} />
+          {error || loading || filteredMenus.length === 0 ? (
+            <EmptyState
+              message={
+                error ||
+                (loading
+                  ? 'Memuat daftar menu...'
+                  : 'Belum ada menu aktif. Tambahkan lewat halaman Kelola Menu.')
+              }
+            />
+          ) : (
+            <MenuItems items={filteredMenus} onAdd={handleIncrease} />
+          )}
         </div>
       </div>
 
@@ -128,6 +149,9 @@ function IncomeSection({ onSubmit, onInteract }) {
           items={basket.items}
           onIncrease={handleIncrease}
           onDecrease={handleDecrease}
+          buyer={buyer}
+          onBuyerChange={setBuyer}
+          isSubmitting={isSubmitting}
           onConfirm={handleConfirmOrder}
           onReset={basket.reset}
         />

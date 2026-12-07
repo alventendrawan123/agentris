@@ -18,7 +18,8 @@ function ChatConfirmation({
   onApprove,
   onReject,
 }) {
-  if (status === 'pending') {
+  if (status === 'pending' || status === 'processing') {
+    const isProcessing = status === 'processing'
     return (
       <Item
         variant="outline"
@@ -37,6 +38,7 @@ function ChatConfirmation({
             type="button"
             size="sm"
             variant="outline"
+            disabled={isProcessing}
             onClick={onReject}
             className="cursor-pointer"
           >
@@ -45,10 +47,11 @@ function ChatConfirmation({
           <Button
             type="button"
             size="sm"
+            disabled={isProcessing}
             onClick={onApprove}
             className="cursor-pointer"
           >
-            Konfirmasi
+            {isProcessing ? 'Memproses...' : 'Konfirmasi'}
           </Button>
         </ItemActions>
       </Item>

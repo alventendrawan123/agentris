@@ -1,4 +1,5 @@
 import { Calendar } from 'lucide-react'
+import Alert from '@/components/common/Alert'
 import Balance from '@/components/common/Balance'
 import DateRangeFilter from '@/components/common/DateRangeFilter'
 import DropdownSelect from '@/components/common/DropdownSelect'
@@ -15,6 +16,7 @@ import { PERIOD_OPTIONS } from '@/utils/periodFilter'
 function Dashboard() {
   const { user } = useAuth()
   const {
+    error,
     period,
     setPeriod,
     startDate,
@@ -33,7 +35,7 @@ function Dashboard() {
   return (
     <PageLayout>
       <PageHeader
-        title={`Halo, ${user?.nama || 'Pak Tommy'}`}
+        title={user?.nama ? `Halo, ${user.nama}` : 'Halo'}
         actions={
           <DropdownSelect
             value={period}
@@ -54,6 +56,8 @@ function Dashboard() {
           />
         )}
       </PageHeader>
+
+      {error && <Alert type="error" message={error} />}
 
       <Balance
         pemasukan={balance.pemasukan}

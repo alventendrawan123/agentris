@@ -4,7 +4,7 @@ import Alert from '@/components/common/Alert'
 import PageHeader from '@/components/common/PageHeader'
 import PageLayout from '@/components/layout/PageLayout'
 import DeleteMenuDialog from '@/components/menu/DeleteMenuDialog'
-import MenuFormDrawer from '@/components/menu/MenuFormDrawer'
+import MenuFormModal from '@/components/menu/MenuFormModal'
 import MenuSummary from '@/components/menu/MenuSummary'
 import MenuTable from '@/components/menu/MenuTable'
 import { useAlert } from '@/hooks/useAlert'
@@ -12,10 +12,12 @@ import { useMenuManagement } from '@/hooks/useMenuManagement'
 
 function MenuPage() {
   const { alert, showSuccess, showError, clearAlert } = useAlert()
-  const [drawerState, setDrawerState] = useState(null)
+  const [modalState, setModalState] = useState(null)
   const [pendingDelete, setPendingDelete] = useState(null)
 
   const {
+    loading,
+    error,
     menus,
     allCategories,
     categoryTabs,
@@ -34,26 +36,24 @@ function MenuPage() {
     deleteMenu,
   } = useMenuManagement()
 
-  const handleSaveMenu = (payload) => {
-    const result = payload.id
-      ? updateMenu(payload.id, payload)
-      : addMenu(payload)
+  const handleSaveMenu = async ({ id, ...payload }) => {
+    const result = id ? await updateMenu(id, payload) : await addMenu(payload)
 
     if (!result.ok) {
       return result
     }
 
-    setDrawerState(null)
+    setModalState(null)
     showSuccess(
-      payload.id
+      id
         ? `Menu "${result.data.name}" berhasil diperbarui`
         : `Menu "${result.data.name}" berhasil ditambahkan`,
     )
     return result
   }
 
-  const handleToggleActive = (menu) => {
-    const result = toggleMenuActive(menu.id)
+  const handleToggleActive = async (menu) => {
+    const result = await toggleMenuActive(menu)
     if (!result.ok) {
       showError(result.error || 'Gagal memperbarui status menu')
       return
@@ -65,23 +65,25 @@ function MenuPage() {
     )
   }
 
-  const handleDeactivateInstead = (menu) => {
-    const result = updateMenu(menu.id, { aktif: false })
-    if (result.ok) {
-      setPendingDelete(null)
-      setDrawerState(null)
-      showSuccess(`"${menu.name}" dinonaktifkan dari kasir`)
+  const handleDeactivateInstead = async (menu) => {
+    const result = await updateMenu(menu.id, { aktif: false })
+    if (!result.ok) {
+      showError(result.error)
+      return
     }
+    setPendingDelete(null)
+    setModalState(null)
+    showSuccess(`"${menu.name}" dinonaktifkan dari kasir`)
   }
 
-  const handleConfirmDelete = (menu) => {
-    const result = deleteMenu(menu.id)
+  const handleConfirmDelete = async (menu) => {
+    const result = await deleteMenu(menu.id)
     if (!result.ok) {
       showError(result.error || 'Gagal menghapus menu')
       return
     }
     setPendingDelete(null)
-    setDrawerState(null)
+    setModalState(null)
     showSuccess(`Menu "${menu.name}" dihapus permanen`)
   }
 
@@ -100,12 +102,12 @@ function MenuPage() {
             </div>
           )}
 
-          {drawerState && (
-            <MenuFormDrawer
-              key={drawerState.menu?.id ?? 'new-menu'}
-              menu={drawerState.menu}
+          {modalState && (
+            <MenuFormModal
+              key={modalState.menu?.id ?? 'new-menu'}
+              menu={modalState.menu}
               categories={allCategories}
-              onClose={() => setDrawerState(null)}
+              onClose={() => setModalState(null)}
               onSave={handleSaveMenu}
               onRequestDelete={(menu) => setPendingDelete(menu)}
             />
@@ -128,7 +130,7 @@ function MenuPage() {
         actions={
           <button
             type="button"
-            onClick={() => setDrawerState({ menu: null })}
+            onClick={() => setModalState({ menu: null })}
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:text-base cursor-pointer"
           >
             <Plus className="h-4 w-4" />
@@ -145,6 +147,8 @@ function MenuPage() {
 
       <MenuTable
         menus={menus}
+        loading={loading}
+        error={error}
         categoryTabs={categoryTabs}
         categoryFilter={categoryFilter}
         onCategoryFilterChange={setCategoryFilter}
@@ -155,7 +159,7 @@ function MenuPage() {
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         onToggleActive={handleToggleActive}
-        onEdit={(menu) => setDrawerState({ menu })}
+        onEdit={(menu) => setModalState({ menu })}
       />
     </PageLayout>
   )

@@ -1,6 +1,6 @@
 import { formatRupiah } from '@/utils/formatRupiah'
 
-function ExpenseFormFooter({ filledItemCount, totalBelanja }) {
+function ExpenseFormFooter({ filledItemCount, totalBelanja, isSubmitting = false }) {
   return (
     <div className="mt-auto shrink-0 border-t border-border pt-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -22,10 +22,10 @@ function ExpenseFormFooter({ filledItemCount, totalBelanja }) {
 
         <button
           type="submit"
-          disabled={filledItemCount === 0}
+          disabled={filledItemCount === 0 || isSubmitting}
           className="w-full rounded-xl bg-primary px-8 py-3 text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto cursor-pointer"
         >
-          Konfirmasi Pengeluaran
+          {isSubmitting ? 'Menyimpan...' : 'Konfirmasi Pengeluaran'}
         </button>
       </div>
     </div>

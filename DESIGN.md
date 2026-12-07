@@ -177,12 +177,12 @@ Gunakan panduan ini saat menghasilkan atau menyempurnakan layar Agentris di Stit
 | :--- | :--- | :--- | :--- |
 | `/login` | Masuk Akun | Publik (`GuestRoute`) | Aktif (terhubung API auth) |
 | `/register` | Daftar Akun | Publik (`GuestRoute`) | Aktif (terhubung API auth) |
-| `/` | Dasbor | Login (`owner` & `staff`) | Mockup (`dummyData.js`) |
-| `/catat` | Catat Pemasukan & Pengeluaran | Login (`owner` & `staff`) | Mockup (`dummyData.js`) |
-| `/riwayat` | Riwayat Transaksi (Per Nota / Per Item) | Login (`owner` & `staff`) | Mockup (`dummyData.js`); **Mode Nota & Edit/Hapus belum ada** |
-| `/menu` | **Kelola Menu Warung** | **Khusus `owner` (`OwnerRoute`)** | **Halaman baru (belum ada di FE; API BE sudah aktif)** |
-| `/ulasan` | Ulasan Pelanggan & Sentimen AI | Login (`owner` & `staff`) | **Kosong (`<PageLayout />` saja)** |
-| *(Global)* | Floating Chatbot AI | Login (`owner` & `staff`) | Mockup (`chatDemo.js`) |
+| `/` | Dasbor | Login (`owner` & `staff`) | Aktif (data dari `/api/catatan` & `/api/ulasan`) |
+| `/catat` | Catat Pemasukan & Pengeluaran | Login (`owner` & `staff`) | Aktif (`/api/menus`, `/api/penjualan`, `/api/pengeluaran`) |
+| `/riwayat` | Riwayat Transaksi (Per Nota / Per Item) | Login (`owner` & `staff`) | Aktif (`/api/catatan` + edit/hapus nota & pengeluaran, filter pembeli) |
+| `/menu` | **Kelola Menu Warung** | **Khusus `owner` (`OwnerRoute`)** | Aktif (`/api/menus`, mutasi khusus `owner`) |
+| `/ulasan` | Ulasan Pelanggan & Sentimen AI | Login (`owner` & `staff`) | Aktif (`/api/ulasan`; sentimen menunggu AI `/sentiment`) |
+| *(Global)* | Floating Chatbot AI | Login (`owner` & `staff`) | FE terhubung ke `/api/chat` (BE masih rencana) |
 
 ### Matriks Hak Akses (*Role-Based Access Control*)
 
@@ -355,7 +355,7 @@ Di header Panel `Riwayat Transaksi`, tambahkan **Segmented Switcher** (`bg-secon
 | Mode | Cara Penyajian | Paling Cocok Untuk |
 | :--- | :--- | :--- |
 | **`Per Nota`** *(Default direkomendasikan saat audit / edit)* | **Pemasukan** dikelompokkan per `idTransaksi` (`PJ-01148 • 2 item: Soto Ayam, Teh Es • Rp26.000`) dengan panah *expand* untuk mengintip rincian item tanpa membuka drawer. **Pengeluaran** ditampilkan per item (`PG-00457`) atau berkelompok per `batchId` belanja jika lebih dari 1 item. | Mengecek nota pelanggan secara utuh, menghitung jumlah transaksi, serta mengedit atau menghapus 1 nota lengkap. |
-| **`Per Item`** *(Sesuai tampilan mockup awal)* | Setiap baris mewakili 1 item menu terjual (`PJ-01148-01 • Soto Ayam • 3x • +Rp30.000`) atau 1 item pengeluaran (`PG-00457 • Ayam 4 kg • 1x • -Rp148.000`), disertai kode nota kecil di bawah tanggal. | Melihat rincian pergerakan porsi menu dan bahan belanja secara cepat baris demi baris. |
+| **`Per Item`** *(Sesuai tampilan mockup awal)* | Setiap baris mewakili 1 item menu terjual (`PJ-01148-01 • Soto Ayam • 3x • +Rp30.000`) atau 1 item pengeluaran (`PG-00457 • Ayam 4 kg • 1x • -Rp148.000`). Kolom tanggal hanya menampilkan tanggal (tanpa ID transaksi & jam); kanal pembeli/kategori tampil di bawah nama item. | Melihat rincian pergerakan porsi menu dan bahan belanja secara cepat baris demi baris. |
 
 #### Rancangan Fitur Edit & Hapus Transaksi (Boleh Diakses `owner` & `staff`)
 Seluruh pengguna yang login (`owner` maupun `staff`) dapat mengedit dan menghapus transaksi agar kesalahan input kasir bisa segera diperbaiki di tempat.
@@ -388,7 +388,7 @@ Seluruh pengguna yang login (`owner` maupun `staff`) dapat mengedit dan menghapu
 > - `GET /api/penjualan/:id` — ambil detail 1 nota lengkap beserta seluruh `items[]`
 > - `PUT /api/penjualan/:id` — perbarui `tanggal`, `namaPembeli`, dan `items[]` lalu hitung ulang `total_transaksi` dalam `prisma.$transaction`
 > - `DELETE /api/penjualan/:id` — hapus nota (otomatis *cascade* `penjualan_detail`)
-> - `PUT /api/pengeluaran/:id` — perbarui `tanggal`, `item`, `harga`, `keterangan`
+> - `PUT /api/pengeluaran/:id` — perbarui `tanggal`, `kategori`, `item`, `harga`, `keterangan`
 > - `DELETE /api/pengeluaran/:id` — hapus item pengeluaran
 > - Opsional parameter `view=nota|item` pada `GET /api/riwayat` (atau pengelompokan di backend agar pagination mode `Per Nota` akurat).
 
@@ -476,15 +476,15 @@ Berdasarkan analisis `data-science/datasets/sentiment/` (Dataset V5), model klas
 
 ## 9. Matriks Status & Roadmap Penyempurnaan
 
-Ringkasan kesenjangan antara kondisi *mockup* saat ini menuju versi final:
+Ringkasan status setelah integrasi API (7 Des 2026). Seluruh data dummy di Frontend (`dummyData.js`, `mockStore.js`, `chatDemo.js`) sudah dihapus:
 
 | Area / Fitur | Status Frontend (`apps/client`) | Status Backend (`apps/server`) | Prioritas Desain & Implementasi |
 | :--- | :--- | :--- | :--- |
-| **Login, Register & RBAC** | Aktif (`ProtectedRoute`, `OwnerRoute`, navigasi kondisional) | Aktif (`/api/auth/*`; belum ada `authorizeRole`) | Tambah `authorizeRole('owner')` di BE untuk proteksi endpoint menu & hapus ulasan. |
-| **Dashboard** | Mockup (`dummyData.js` — PB-01 s.d. PB-05 & sentimen biner aktif) | Rencana (`/api/dashboard`) | Integrasi API + tambah delta KPI & margin %. |
-| **Catat Pemasukan & Pengeluaran** | Mockup (23 menu resmi DS + filter kategori + 14 item belanja DS) | Aktif (`/api/penjualan`, `/api/pengeluaran`) | Integrasi API + badge qty (`#1F1A17`) di kartu menu, field `namaPembeli` & `keterangan`. |
-| **Halaman Kelola Menu (`/menu`, Khusus `owner`)** | Mockup aktif (CRUD, toggle `Aktif/Habis`, *Strict Danger Dialog*, sinkron ke `/catat`) | **CRUD sudah aktif (`/api/menus`)** | Integrasi FE ke `/api/menus` + pasang guard `authorizeRole('owner')` di BE. |
-| **Riwayat Transaksi (`Per Nota` / `Per Item`)** | Mockup aktif (switcher **`Per Nota` \| `Per Item`**, Search, expand nota, sinkron ke Dasbor) | Rencana (`/api/riwayat`) | Integrasi API `/api/riwayat` + pagination. |
-| **Edit & Hapus Transaksi (`owner` & `staff`)** | Mockup aktif (Drawer Edit Nota/Pengeluaran + Dialog Konfirmasi Hapus) | **Belum ada di API/routes** | **Prioritas Tinggi**: Tambah endpoint `GET/PUT/DELETE` di `services/Catatan` & integrasikan ke FE. |
-| **Halaman Ulasan (`/ulasan`)** | Mockup aktif (rating, sentimen biner V5, daftar ulasan, tambah/hapus) | Rencana (`/api/ulasan`) | Integrasi API `/api/ulasan` + sinkronkan kontrak API & DB ke sentimen biner (`positif`/`negatif`). |
-| **Chatbot AI** | Mockup (`chatDemo.js`) | Rencana (`/api/chat/*`) | Integrasi API + Empty state sambutan, loading/error state, rincian konfirmasi rapi, *auto-refresh* saldo, & opsional input suara. |
+| **Login, Register & RBAC** | Aktif (`ProtectedRoute`, `OwnerRoute`, navigasi kondisional) | Aktif (`/api/auth/*`, `authorizeRole('owner')` di mutasi menu & hapus ulasan) | — |
+| **Dashboard** | Aktif (agregasi di client dari `/api/catatan` & `/api/ulasan`) | Rencana (`/api/dashboard`) | Pindahkan agregasi ke BE bila data membesar + delta KPI & margin %. |
+| **Catat Pemasukan & Pengeluaran** | Aktif (pilihan pembeli & kategori pengeluaran Umum/GoFood/ShopeeFood) | Aktif (`/api/penjualan`, `/api/pengeluaran`) | Badge qty di kartu menu. |
+| **Halaman Kelola Menu (`/menu`, Khusus `owner`)** | Aktif (CRUD, toggle `Aktif/Habis`, modal tengah, kategori dropdown + Lainnya) | Aktif (`/api/menus`, `authorizeRole('owner')`) | — |
+| **Riwayat Transaksi (`Per Nota` / `Per Item`)** | Aktif (`/api/catatan`, filter pembeli, tanpa ID/jam) | Aktif via `/api/catatan`; `/api/riwayat` + pagination masih rencana | Pagination saat data besar. |
+| **Edit & Hapus Transaksi (`owner` & `staff`)** | Aktif (modal edit + dialog hapus) | Aktif (`PUT`/`DELETE /api/penjualan/:id` & `/api/pengeluaran/:id`) | — |
+| **Halaman Ulasan (`/ulasan`)** | Aktif (rating, sentimen, tambah/hapus) | Aktif (`/api/ulasan`) | AI Service `/sentiment` agar sentimen terisi otomatis. |
+| **Chatbot AI** | Terhubung ke `/api/chat` & `/api/chat/confirm` (respons demo dihapus) | Rencana (`/api/chat/*`, butuh AI `/extract`) | Implementasi `services/ChatBot` + AI `/extract`. |

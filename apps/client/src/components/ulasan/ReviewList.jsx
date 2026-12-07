@@ -2,12 +2,14 @@ import { RotateCcw, Star, X } from 'lucide-react'
 import DropdownSelect from '@/components/common/DropdownSelect'
 import EmptyState from '@/components/common/EmptyState'
 import Search from '@/components/common/Search'
-import { SOURCE_FILTER_OPTIONS } from '@/hooks/useUlasan'
+import { SOURCE_FILTER_OPTIONS } from '@/utils/reviews'
 import { cn } from '@/lib/utils'
 import ReviewCard from './ReviewCard'
 
 function ReviewList({
   reviews = [],
+  loading = false,
+  error = null,
   summary,
   sentimentFilter,
   onSentimentFilterChange,
@@ -112,10 +114,15 @@ function ReviewList({
         </div>
       )}
 
-      {reviews.length === 0 ? (
+      {error || loading || reviews.length === 0 ? (
         <div className="rounded-2xl border border-border bg-card shadow-xs">
           <EmptyState
-            message="Tidak ada ulasan yang cocok dengan filter ini."
+            message={
+              error ||
+              (loading
+                ? 'Memuat ulasan...'
+                : 'Tidak ada ulasan yang cocok dengan filter ini.')
+            }
             className="min-h-48"
           />
         </div>

@@ -4,24 +4,19 @@ import FormField from '@/components/auth/FormField'
 import TextInput from '@/components/auth/TextInput'
 import DateInput from '@/components/common/DateInput'
 import DropdownSelect from '@/components/common/DropdownSelect'
-import { useMenusData } from '@/lib/mockStore'
+import { useMenus } from '@/hooks/useMenus'
 import { cn } from '@/lib/utils'
+import { CHANNEL_OPTIONS, normalizeChannel } from '@/utils/channels'
 import { formatRupiah } from '@/utils/formatRupiah'
 
-const BUYER_CHIPS = ['Umum', 'GoFood', 'ShopeeFood', 'Bungkus']
-
-function EditTransactionDrawer({
+function EditTransactionModal({
   transaction,
   onClose,
   onSaveIncome,
   onSaveExpense,
   onRequestDelete,
 }) {
-  const allMenus = useMenusData()
-  const activeMenus = useMemo(
-    () => allMenus.filter((item) => item.aktif !== false),
-    [allMenus],
-  )
+  const { activeMenus } = useMenus()
   const menuOptions = useMemo(
     () =>
       activeMenus.map((menu) => ({
@@ -34,17 +29,19 @@ function EditTransactionDrawer({
   const isIncome = transaction?.tipe === 'pemasukan'
 
   const [tanggal, setTanggal] = useState(transaction?.tanggal ?? '')
-  const [namaPembeli, setNamaPembeli] = useState(
-    transaction?.namaPembeli ?? 'Umum',
+  const [namaPembeli, setNamaPembeli] = useState(() =>
+    normalizeChannel(transaction?.namaPembeli),
+  )
+  const [kategori, setKategori] = useState(() =>
+    normalizeChannel(transaction?.kategori),
   )
   const [notaItems, setNotaItems] = useState(() =>
     isIncome
       ? (transaction?.items ?? []).map((item) => ({ ...item }))
       : [],
   )
-  const [selectedMenuId, setSelectedMenuId] = useState(
-    () => activeMenus[0]?.id ?? '',
-  )
+  const [pickedMenuId, setPickedMenuId] = useState('')
+  const selectedMenuId = pickedMenuId || activeMenus[0]?.id || ''
 
   const [namaItem, setNamaItem] = useState(transaction?.namaItem ?? '')
   const [nominal, setNominal] = useState(
@@ -54,6 +51,7 @@ function EditTransactionDrawer({
   )
   const [keterangan, setKeterangan] = useState(transaction?.keterangan ?? '')
   const [errors, setErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -93,9 +91,9 @@ function EditTransactionDrawer({
     if (!menu) return
 
     setNotaItems((prev) => {
+      // Hanya item baru yang digabung; item lama memakai harga historis yang bisa berbeda.
       const existingIndex = prev.findIndex(
-        (item) =>
-          item.namaItem.trim().toLowerCase() === menu.name.trim().toLowerCase(),
+        (item) => item.isNew && item.menuId === menu.id,
       )
       if (existingIndex >= 0) {
         return prev.map((item, idx) =>
@@ -108,6 +106,8 @@ function EditTransactionDrawer({
         ...prev,
         {
           id: `new-${Date.now()}`,
+          isNew: true,
+          menuId: menu.id,
           namaItem: menu.name,
           jumlah: 1,
           hargaSatuan: menu.price,
@@ -116,8 +116,9 @@ function EditTransactionDrawer({
     })
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (isSubmitting) return
 
     const nextErrors = {}
     if (!tanggal) {
@@ -133,11 +134,13 @@ function EditTransactionDrawer({
         return
       }
 
-      onSaveIncome?.(transaction.transaksiId, {
+      setIsSubmitting(true)
+      await onSaveIncome?.(transaction.transaksiId, {
         tanggal,
-        namaPembeli: namaPembeli.trim() || 'Umum',
+        namaPembeli,
         items: notaItems,
       })
+      setIsSubmitting(false)
       return
     }
 
@@ -154,29 +157,30 @@ function EditTransactionDrawer({
       return
     }
 
-    onSaveExpense?.(transaction.id, {
+    setIsSubmitting(true)
+    await onSaveExpense?.(transaction.id, {
       tanggal,
       namaItem: namaItem.trim(),
+      kategori,
       totalHarga: Math.round(parsedNominal),
       keterangan: keterangan.trim(),
     })
+    setIsSubmitting(false)
   }
-
-  const code = transaction.transaksiId || transaction.id
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-tx-title"
-      className="fixed inset-0 z-[45] flex items-end justify-end bg-foreground/40 backdrop-blur-[2px] sm:items-stretch"
+      className="fixed inset-0 z-[45] flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-[2px]"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose?.()
         }
       }}
     >
-      <div className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border-t border-border bg-card shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200 sm:h-full sm:max-h-none sm:max-w-lg sm:rounded-none sm:rounded-l-2xl sm:border-t-0 sm:border-l sm:slide-in-from-right-4">
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in zoom-in-95 duration-150">
         <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -184,7 +188,7 @@ function EditTransactionDrawer({
                 id="edit-tx-title"
                 className="truncate text-xl font-bold text-foreground"
               >
-                {isIncome ? `Edit Nota ${code}` : `Edit Pengeluaran ${code}`}
+                {isIncome ? 'Edit Nota' : 'Edit Pengeluaran'}
               </h2>
               <span
                 className={cn(
@@ -197,11 +201,6 @@ function EditTransactionDrawer({
                 {isIncome ? 'Masuk' : 'Keluar'}
               </span>
             </div>
-            {transaction.jam && (
-              <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
-                Dicatat pukul {transaction.jam} WIB
-              </p>
-            )}
           </div>
 
           <button
@@ -238,41 +237,19 @@ function EditTransactionDrawer({
 
             {isIncome ? (
               <>
-                <FormField
-                  id="edit-tx-buyer"
-                  label="Nama pembeli / kanal"
-                  hint="Opsional — default Umum."
-                >
-                  <TextInput
-                    id="edit-tx-buyer"
-                    type="text"
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-foreground">
+                    Pembeli
+                  </span>
+                  <DropdownSelect
                     value={namaPembeli}
-                    onChange={(event) => setNamaPembeli(event.target.value)}
-                    placeholder="Umum, GoFood, ShopeeFood..."
-                    maxLength={100}
+                    onChange={setNamaPembeli}
+                    options={CHANNEL_OPTIONS}
+                    ariaLabel="Pilih pembeli"
+                    align="start"
+                    className="w-full"
                   />
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {BUYER_CHIPS.map((chip) => {
-                      const isSelected =
-                        namaPembeli.trim().toLowerCase() === chip.toLowerCase()
-                      return (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => setNamaPembeli(chip)}
-                          className={cn(
-                            'rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
-                            isSelected
-                              ? 'bg-foreground text-background'
-                              : 'border border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground',
-                          )}
-                        >
-                          {chip}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </FormField>
+                </div>
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -363,7 +340,7 @@ function EditTransactionDrawer({
                       <div className="flex items-center gap-2">
                         <DropdownSelect
                           value={selectedMenuId}
-                          onChange={setSelectedMenuId}
+                          onChange={setPickedMenuId}
                           options={menuOptions}
                           ariaLabel="Pilih menu tambahan"
                           align="start"
@@ -393,6 +370,20 @@ function EditTransactionDrawer({
               </>
             ) : (
               <>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-foreground">
+                    Kategori pengeluaran
+                  </span>
+                  <DropdownSelect
+                    value={kategori}
+                    onChange={setKategori}
+                    options={CHANNEL_OPTIONS}
+                    ariaLabel="Pilih kategori pengeluaran"
+                    align="start"
+                    className="w-full"
+                  />
+                </div>
+
                 <FormField
                   id="edit-expense-item"
                   label="Nama item belanja / biaya"
@@ -478,9 +469,10 @@ function EditTransactionDrawer({
 
               <button
                 type="submit"
-                className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 sm:text-base cursor-pointer"
+                disabled={isSubmitting}
+                className="rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:text-base cursor-pointer"
               >
-                Simpan Perubahan
+                {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
             </div>
           </div>
@@ -490,4 +482,4 @@ function EditTransactionDrawer({
   )
 }
 
-export default EditTransactionDrawer
+export default EditTransactionModal

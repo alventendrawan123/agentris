@@ -13,21 +13,30 @@ const SENTIMENT_BADGE = {
     label: 'Negatif',
     className: 'border-rose-200 bg-rose-50 text-rose-600',
   },
+  netral: {
+    label: 'Netral',
+    className: 'border-border bg-secondary text-foreground',
+  },
+}
+
+const PENDING_BADGE = {
+  label: 'Belum dianalisis',
+  className: 'border-border bg-background text-muted-foreground',
 }
 
 function ReviewCard({ review, canDelete = false, onRequestDelete }) {
   const {
     namaPelanggan,
-    sumber,
+    sumberLabel,
     rating,
     isiUlasan,
-    sentimen = 'positif',
+    sentimen,
     confidence,
     tanggal,
   } = review
 
-  const displayName = namaPelanggan?.trim() || `Pengulas ${sumber}`
-  const badge = SENTIMENT_BADGE[sentimen] ?? SENTIMENT_BADGE.positif
+  const displayName = namaPelanggan?.trim() || `Pengulas ${sumberLabel}`
+  const badge = SENTIMENT_BADGE[sentimen] ?? PENDING_BADGE
   const isNegative = sentimen === 'negatif'
   const hasRating = typeof rating === 'number' && rating >= 1 && rating <= 5
   const confidencePct =
@@ -54,7 +63,7 @@ function ReviewCard({ review, canDelete = false, onRequestDelete }) {
               {displayName}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {formatMediumDate(tanggal)} · {sumber}
+              {formatMediumDate(tanggal)} · {sumberLabel}
             </p>
           </div>
         </div>

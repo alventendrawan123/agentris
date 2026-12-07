@@ -13,12 +13,10 @@ import {
   getTodayLocalDate,
   parseLocalDate,
 } from '@/utils/date'
-import { useTransactionsData } from '@/lib/mockStore'
-import { SAMPLE_REVIEWS } from '@/utils/dummyData'
-import {
-  filterItemsByPeriod,
-  resolvePeriodBounds,
-} from '@/utils/periodFilter'
+import { useCatatanData } from '@/hooks/useCatatanData'
+import { useUlasanData } from '@/hooks/useUlasanData'
+import { resolvePeriodBounds } from '@/utils/periodFilter'
+import { computeSentimentSummary } from '@/utils/reviews'
 import {
   computeBalance,
   computeTopMenus,
@@ -33,20 +31,16 @@ function getDayCount(startStr, endStr) {
 }
 
 export function useDashboard() {
-  const transactions = useTransactionsData()
   const [period, setPeriod] = useState('minggu')
   const [startDate, setStartDate] = useState(() => getShiftedLocalDate(6))
   const [endDate, setEndDate] = useState(getTodayLocalDate)
 
-  const periodTransactions = useMemo(
-    () =>
-      filterItemsByPeriod(transactions, {
-        period,
-        startDate,
-        endDate,
-      }),
-    [transactions, period, startDate, endDate],
-  )
+  const {
+    transactions: periodTransactions,
+    loading,
+    error,
+  } = useCatatanData({ period, startDate, endDate })
+  const { reviews } = useUlasanData({ period, startDate, endDate })
 
   const balance = useMemo(
     () => computeBalance(periodTransactions),
@@ -219,30 +213,11 @@ export function useDashboard() {
     [periodTransactions],
   )
 
-  const sentiment = useMemo(() => {
-    const filtered = filterItemsByPeriod(SAMPLE_REVIEWS, {
-      period,
-      startDate,
-      endDate,
-    })
-
-    const total = filtered.length
-    const positif = filtered.filter((r) => r.sentimen === 'positif').length
-    const negatif = filtered.filter((r) => r.sentimen === 'negatif').length
-
-    const positifPct = total > 0 ? Math.round((positif / total) * 100) : 0
-    const negatifPct = total > 0 ? 100 - positifPct : 0
-
-    return {
-      total,
-      positif,
-      negatif,
-      positifPct,
-      negatifPct,
-    }
-  }, [period, startDate, endDate])
+  const sentiment = useMemo(() => computeSentimentSummary(reviews), [reviews])
 
   return {
+    loading,
+    error,
     period,
     setPeriod,
     startDate,

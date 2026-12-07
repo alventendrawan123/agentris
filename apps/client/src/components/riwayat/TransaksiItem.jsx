@@ -20,9 +20,7 @@ function TransaksiItem({
   const isNotaMode = viewMode === 'nota'
   const subItems = Array.isArray(item?.items) ? item.items : []
   const canExpand = isNotaMode && isIncome && subItems.length > 1
-  const code = item?.transaksiId || item?.id
-  const jam = item?.jam
-  const buyer = item?.namaPembeli
+  const channel = isIncome ? item?.namaPembeli : item?.kategori
   const keterangan = item?.keterangan
 
   return (
@@ -36,17 +34,9 @@ function TransaksiItem({
             : 'sm:grid-cols-[110px_1fr_72px_130px] md:grid-cols-[140px_1fr_100px_160px]',
         )}
       >
-        <div className="min-w-0">
-          <span className="block text-sm font-medium text-muted-foreground tabular-nums">
-            {tanggal}
-          </span>
-          {editable && (code || jam) && (
-            <span className="mt-0.5 block truncate text-xs text-muted-foreground/80 tabular-nums">
-              {code}
-              {jam ? ` · ${jam}` : ''}
-            </span>
-          )}
-        </div>
+        <span className="text-sm font-medium text-muted-foreground tabular-nums">
+          {tanggal}
+        </span>
 
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
@@ -87,9 +77,9 @@ function TransaksiItem({
             )}
           </div>
 
-          {editable && isIncome && buyer && buyer !== 'Umum' && (
+          {channel && (
             <p className="mt-1 text-xs font-medium text-muted-foreground">
-              Pembeli: {buyer}
+              {isIncome ? 'Pembeli' : 'Kategori'}: {channel}
             </p>
           )}
           {editable && !isIncome && keterangan && (
@@ -121,7 +111,7 @@ function TransaksiItem({
                 event.stopPropagation()
                 onEdit?.(item)
               }}
-              aria-label={`Edit transaksi ${code || namaItem}`}
+              aria-label={`Edit transaksi ${namaItem}`}
               title="Edit transaksi"
               className="grid h-9 w-9 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
             >

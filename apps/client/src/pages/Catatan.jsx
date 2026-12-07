@@ -6,7 +6,11 @@ import PageHeader from '@/components/common/PageHeader'
 import PillBar from '@/components/common/PillBar'
 import PageLayout from '@/components/layout/PageLayout'
 import { useAlert } from '@/hooks/useAlert'
-import { addExpenseBatchRecord, addIncomeNotaRecord } from '@/lib/mockStore'
+import {
+  createPengeluaranRequest,
+  createPenjualanRequest,
+} from '@/apis/catatanApi'
+import { runMutation } from '@/hooks/useRemoteData'
 
 const CATATAN_TABS = [
   { label: 'Pemasukan', value: 'pemasukan' },
@@ -22,24 +26,41 @@ function Catatan() {
     setActiveTab(nextTab)
   }
 
-  const handleConfirmOrder = (result) => {
+  const handleConfirmOrder = async (result) => {
     if (!result.ok) {
-      showError('Pesanan gagal')
-      return
+      showError('Pilih minimal 1 menu dan tanggal transaksi')
+      return false
     }
 
-    addIncomeNotaRecord(result.data)
+    const saved = await runMutation(
+      () => createPenjualanRequest(result.data),
+      'Pesanan gagal disimpan',
+    )
+    if (!saved.ok) {
+      showError(saved.error)
+      return false
+    }
     showSuccess('Pesanan berhasil disimpan')
+    return true
   }
 
-  const handleAddExpense = (result) => {
+  const handleAddExpense = async (result) => {
     if (!result.ok) {
-      showError('Pengeluaran gagal')
-      return
+      showError('Lengkapi nama item dan harga pengeluaran')
+      return false
     }
 
-    addExpenseBatchRecord(result.data)
+    const { tanggal, kategori, items } = result.data
+    const saved = await runMutation(
+      () => createPengeluaranRequest({ tanggal, kategori, items }),
+      'Pengeluaran gagal disimpan',
+    )
+    if (!saved.ok) {
+      showError(saved.error)
+      return false
+    }
     showSuccess('Pengeluaran berhasil disimpan')
+    return true
   }
 
   return (

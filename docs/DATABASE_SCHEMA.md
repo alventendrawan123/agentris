@@ -112,6 +112,7 @@ erDiagram
         varchar user_id FK
         date tanggal
         varchar nama_item
+        varchar kategori
         text keterangan
         integer total
         varchar sumber_data
@@ -211,7 +212,7 @@ Header nota pemasukan (1 baris = 1 kali transaksi / 1 nota dari `Basket.jsx` ata
 | `id_transaksi` | `VARCHAR(20)` | `PRIMARY KEY` | Nomor nota unik (contoh: `PJ-00001`). |
 | `user_id` | `VARCHAR(20)` | `NULL, FK -> users(id)` | Pencatat transaksi (`NULL` untuk data seed historis). |
 | `tanggal` | `DATE` | `NOT NULL` | Tanggal transaksi (`DateInput` di halaman `Catatan`). |
-| `nama_pembeli` | `VARCHAR(100)` | `NOT NULL, DEFAULT 'Umum'` | Nama/kanal pembeli (`Umum`, `GoFood`, `ShopeeFood`, dll.). |
+| `nama_pembeli` | `VARCHAR(100)` | `NOT NULL, DEFAULT 'Umum'` | Kanal pembeli: `Umum`, `GoFood`, atau `ShopeeFood` (input aplikasi divalidasi di Backend). |
 | `total_transaksi` | `INTEGER` | `NOT NULL, CHECK (total_transaksi >= 0)` | Total seluruh `subtotal` pada nota ini. |
 | `sumber_data` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'aplikasi'` | `'aplikasi'`, `'chat'`, `'sintetis'`, atau `'primer'`. |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL, DEFAULT NOW()` | Waktu nota masuk ke database. |
@@ -244,6 +245,7 @@ Catatan pengeluaran warung. Dirancang **1 baris per item pengeluaran** dengan ko
 | `user_id` | `VARCHAR(20)` | `NULL, FK -> users(id)` | Pencatat pengeluaran (`NULL` untuk data seed historis). |
 | `tanggal` | `DATE` | `NOT NULL` | Tanggal belanja/biaya (`DateInput`). |
 | `nama_item` | `VARCHAR(150)` | `NOT NULL` | Nama item yang dibeli (mis. `Ayam 2 kilo`, `Bumbu racik`; dari kolom `keterangan` CSV). |
+| `kategori` | `VARCHAR(30)` | `NOT NULL, DEFAULT 'Umum'` | Kanal biaya: `'Umum'`, `'GoFood'`, atau `'ShopeeFood'` (divalidasi di Backend). Ditambahkan oleh migrasi `20261207000000_add_pengeluaran_kategori`. |
 | `keterangan` | `TEXT` | `NULL` | Catatan belanja opsional (mis. `Belanja pasar pagi`). |
 | `total` | `INTEGER` | `NOT NULL, CHECK (total > 0)` | Nominal pengeluaran item dalam Rupiah. |
 | `sumber_data` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'aplikasi'` | `'aplikasi'`, `'chat'`, `'sintetis'`, atau `'primer'`. |
@@ -372,6 +374,7 @@ CREATE TABLE pengeluaran (
   user_id        VARCHAR(20) REFERENCES users(id) ON DELETE SET NULL,
   tanggal        DATE NOT NULL,
   nama_item      VARCHAR(150) NOT NULL,
+  kategori       VARCHAR(30) NOT NULL DEFAULT 'Umum',
   keterangan     TEXT,
   total          INTEGER NOT NULL CHECK (total > 0),
   sumber_data    VARCHAR(20) NOT NULL DEFAULT 'aplikasi'
@@ -382,6 +385,7 @@ CREATE TABLE pengeluaran (
 CREATE INDEX idx_pengeluaran_tanggal ON pengeluaran (tanggal);
 CREATE INDEX idx_pengeluaran_batch_id ON pengeluaran (batch_id);
 CREATE INDEX idx_pengeluaran_sumber_data ON pengeluaran (sumber_data);
+CREATE INDEX idx_pengeluaran_kategori ON pengeluaran (kategori);
 
 -- 7. Tabel Chat Logs (Riwayat, Draft Konfirmasi & Audit AI Chat)
 CREATE TABLE chat_logs (

@@ -1,4 +1,5 @@
 import express from 'express'
+import authenticateToken, { authorizeRole } from '../../../middlewares/auth.js'
 import validate from '../../../middlewares/validate.js'
 import {
   addMenuSchema,
@@ -15,11 +16,13 @@ import {
 
 const router = express.Router()
 
-router.post('/menus', validate(addMenuSchema), addMenu)
+router.use('/menus', authenticateToken)
+
+router.post('/menus', authorizeRole('owner'), validate(addMenuSchema), addMenu)
 router.get('/menus', getAllMenu)
 router.get('/menus/name/:name', getMenuByName)
 router.get('/menus/:id', getMenuById)
-router.put('/menus/:id', validate(updateMenuSchema), updateMenu)
-router.delete('/menus/:id', deleteMenu)
+router.put('/menus/:id', authorizeRole('owner'), validate(updateMenuSchema), updateMenu)
+router.delete('/menus/:id', authorizeRole('owner'), deleteMenu)
 
-export default router;
+export default router

@@ -1,40 +1,11 @@
 import { useMemo, useState } from 'react'
+import { createUlasanRequest, deleteUlasanRequest } from '@/apis/ulasanApi'
+import { runMutation } from '@/hooks/useRemoteData'
+import { useUlasanData } from '@/hooks/useUlasanData'
 import { getShiftedLocalDate, getTodayLocalDate } from '@/utils/date'
-import { SAMPLE_REVIEWS } from '@/utils/dummyData'
-import { filterItemsByPeriod } from '@/utils/periodFilter'
-
-// Sumber ulasan sesuai dataset aktual DS (google_maps, gofood) + input manual warung
-export const REVIEW_SOURCES = ['Google Maps', 'GoFood', 'Manual']
-
-export const SOURCE_FILTER_OPTIONS = [
-  { label: 'Semua Sumber', value: 'semua' },
-  ...REVIEW_SOURCES.map((source) => ({ label: source, value: source })),
-]
-
-const NEGATIVE_KEYWORDS =
-  /\b(lama|kurang|keasinan|asin|tawar|hambar|dingin|tumpah|bocor|tertinggal|lupa|kotor|mahal|kecewa|keras|alot|basi|habis|salah|berminyak|longgar|tidak enak|ga enak|gak enak)\b/i
-
-// Klasifikasi sentimen biner (positif | negatif) sesuai model V5 Data Science
-function inferBinarySentiment(isiUlasan = '', rating = null) {
-  const hasNeg = NEGATIVE_KEYWORDS.test(isiUlasan)
-
-  if (typeof rating === 'number') {
-    if (rating <= 2) {
-      return { sentimen: 'negatif', confidence: 0.92 }
-    }
-    if (rating >= 4 && !hasNeg) {
-      return { sentimen: 'positif', confidence: 0.94 }
-    }
-  }
-
-  if (hasNeg) {
-    return { sentimen: 'negatif', confidence: 0.89 }
-  }
-  return { sentimen: 'positif', confidence: 0.91 }
-}
+import { computeSentimentSummary } from '@/utils/reviews'
 
 export function useUlasan() {
-  const [reviews, setReviews] = useState(SAMPLE_REVIEWS)
   const [period, setPeriod] = useState('bulan')
   const [startDate, setStartDate] = useState(() => getShiftedLocalDate(29))
   const [endDate, setEndDate] = useState(getTodayLocalDate)
@@ -43,23 +14,16 @@ export function useUlasan() {
   const [ratingFilter, setRatingFilter] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
 
-  const periodReviews = useMemo(
-    () =>
-      filterItemsByPeriod(reviews, {
-        period,
-        startDate,
-        endDate,
-      }),
-    [reviews, period, startDate, endDate],
-  )
+  const {
+    reviews: periodReviews,
+    loading,
+    error,
+    reload,
+  } = useUlasanData({ period, startDate, endDate })
 
   const summary = useMemo(() => {
-    const total = periodReviews.length
-    const positif = periodReviews.filter((r) => r.sentimen === 'positif').length
-    const negatif = periodReviews.filter((r) => r.sentimen === 'negatif').length
-
-    const positifPct = total > 0 ? Math.round((positif / total) * 100) : 0
-    const negatifPct = total > 0 ? 100 - positifPct : 0
+    const sentiment = computeSentimentSummary(periodReviews)
+    const { total } = sentiment
 
     const ratedReviews = periodReviews.filter(
       (r) => typeof r.rating === 'number' && r.rating >= 1 && r.rating <= 5,
@@ -79,11 +43,7 @@ export function useUlasan() {
     })
 
     return {
-      total,
-      positif,
-      negatif,
-      positifPct,
-      negatifPct,
+      ...sentiment,
       ratedCount,
       unratedCount,
       averageRating,
@@ -108,7 +68,7 @@ export function useUlasan() {
         if (query) {
           const nama = (review.namaPelanggan || '').toLowerCase()
           const isi = (review.isiUlasan || '').toLowerCase()
-          const sumber = (review.sumber || '').toLowerCase()
+          const sumber = (review.sumberLabel || '').toLowerCase()
           if (
             !nama.includes(query) &&
             !isi.includes(query) &&
@@ -154,33 +114,34 @@ export function useUlasan() {
     setSearchQuery('')
   }
 
-  const addReview = ({ sumber, namaPelanggan, rating, isiUlasan, tanggal }) => {
-    const normalizedRating =
-      typeof rating === 'number' && rating >= 1 && rating <= 5 ? rating : null
-    const { sentimen, confidence } = inferBinarySentiment(
-      isiUlasan,
-      normalizedRating,
+  const addReview = async ({ sumber, namaPelanggan, rating, isiUlasan, tanggal }) => {
+    const result = await runMutation(
+      () =>
+        createUlasanRequest({
+          sumber,
+          namaPelanggan: namaPelanggan?.trim() || null,
+          rating: typeof rating === 'number' ? rating : null,
+          isiUlasan: isiUlasan.trim(),
+          tanggal: tanggal || getTodayLocalDate(),
+        }),
+      'Gagal menyimpan ulasan',
     )
-    const nextReview = {
-      id: `REV-${String(Date.now()).slice(-5)}`,
-      sumber: sumber || 'Manual',
-      namaPelanggan: namaPelanggan?.trim() || null,
-      rating: normalizedRating,
-      isiUlasan: isiUlasan.trim(),
-      sentimen,
-      confidence,
-      tanggal: tanggal || getTodayLocalDate(),
-    }
-
-    setReviews((prev) => [nextReview, ...prev])
-    return nextReview
+    if (result.ok) reload()
+    return result
   }
 
-  const deleteReview = (id) => {
-    setReviews((prev) => prev.filter((item) => item.id !== id))
+  const deleteReview = async (id) => {
+    const result = await runMutation(
+      () => deleteUlasanRequest(id),
+      'Gagal menghapus ulasan',
+    )
+    if (result.ok) reload()
+    return result
   }
 
   return {
+    loading,
+    error,
     period,
     setPeriod,
     startDate,

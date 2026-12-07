@@ -1,14 +1,21 @@
 import { useCallback, useMemo, useState } from 'react'
 import {
-  deleteExpenseRecord,
-  deleteIncomeNotaRecord,
-  updateExpenseRecord,
-  updateIncomeNotaRecord,
-  useTransactionsData,
-} from '@/lib/mockStore'
+  deletePengeluaranRequest,
+  deletePenjualanRequest,
+  updatePengeluaranRequest,
+  updatePenjualanRequest,
+} from '@/apis/catatanApi'
+import { useCatatanData } from '@/hooks/useCatatanData'
+import { runMutation } from '@/hooks/useRemoteData'
+import { normalizeChannel } from '@/utils/channels'
 import { getShiftedLocalDate, getTodayLocalDate } from '@/utils/date'
-import { filterItemsByPeriod } from '@/utils/periodFilter'
 import { computeBalance } from '@/utils/transactionStats'
+
+function getRowChannel(row) {
+  return normalizeChannel(
+    row.tipe === 'pengeluaran' ? row.kategori : row.namaPembeli,
+  )
+}
 
 function sortByDateDesc(a, b) {
   return (
@@ -67,33 +74,36 @@ function buildNotaEntries(transactions = []) {
 }
 
 export function useRiwayat() {
-  const allTransactions = useTransactionsData()
   const [period, setPeriod] = useState('bulan')
   const [typeFilter, setTypeFilter] = useState('semua')
+  const [buyerFilter, setBuyerFilter] = useState('semua')
   const [viewMode, setViewMode] = useState('nota')
   const [searchQuery, setSearchQuery] = useState('')
   const [startDate, setStartDate] = useState(() => getShiftedLocalDate(29))
   const [endDate, setEndDate] = useState(getTodayLocalDate)
 
-  const periodTransactions = useMemo(
-    () =>
-      filterItemsByPeriod(allTransactions, {
-        period,
-        startDate,
-        endDate,
-      }),
-    [allTransactions, period, startDate, endDate],
-  )
+  const {
+    transactions: periodTransactions,
+    loading,
+    error,
+    reload,
+  } = useCatatanData({ period, startDate, endDate })
+  const allTransactions = periodTransactions
 
   const balance = useMemo(
     () => computeBalance(periodTransactions),
     [periodTransactions],
   )
 
-  const typeFiltered = useMemo(() => {
-    if (typeFilter === 'semua') return periodTransactions
-    return periodTransactions.filter((item) => item.tipe === typeFilter)
-  }, [periodTransactions, typeFilter])
+  const typeFiltered = useMemo(
+    () =>
+      periodTransactions.filter(
+        (item) =>
+          (typeFilter === 'semua' || item.tipe === typeFilter) &&
+          (buyerFilter === 'semua' || getRowChannel(item) === buyerFilter),
+      ),
+    [periodTransactions, typeFilter, buyerFilter],
+  )
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
@@ -165,6 +175,7 @@ export function useRiwayat() {
         highlightItemId: row.items ? null : row.id,
         items: notaItems.map((item) => ({
           id: item.id,
+          menuId: item.menuId ?? null,
           namaItem: item.namaItem,
           jumlah: item.jumlah,
           hargaSatuan:
@@ -178,11 +189,56 @@ export function useRiwayat() {
     [allTransactions],
   )
 
+  const withReload = async (request, fallbackMessage) => {
+    const result = await runMutation(request, fallbackMessage)
+    if (result.ok) reload()
+    return result
+  }
+
+  // Item lama dikirim dengan idDetail (harga historis), item baru dengan menuId.
+  const updateIncomeNota = (transaksiId, { tanggal, namaPembeli, items }) =>
+    withReload(
+      () =>
+        updatePenjualanRequest(transaksiId, {
+          tanggal,
+          namaPembeli,
+          items: items.map((item) =>
+            item.isNew
+              ? { menuId: item.menuId, quantity: item.jumlah }
+              : { idDetail: item.id, quantity: item.jumlah },
+          ),
+        }),
+      'Gagal menyimpan perubahan nota',
+    )
+
+  const deleteIncomeNota = (transaksiId) =>
+    withReload(() => deletePenjualanRequest(transaksiId), 'Gagal menghapus nota')
+
+  const updateExpense = (id, { tanggal, namaItem, kategori, totalHarga, keterangan }) =>
+    withReload(
+      () =>
+        updatePengeluaranRequest(id, {
+          tanggal,
+          kategori,
+          item: namaItem,
+          harga: totalHarga,
+          keterangan,
+        }),
+      'Gagal menyimpan perubahan pengeluaran',
+    )
+
+  const deleteExpense = (id) =>
+    withReload(() => deletePengeluaranRequest(id), 'Gagal menghapus pengeluaran')
+
   return {
+    loading,
+    error,
     period,
     setPeriod,
     typeFilter,
     setTypeFilter,
+    buyerFilter,
+    setBuyerFilter,
     viewMode,
     setViewMode,
     searchQuery,
@@ -194,9 +250,9 @@ export function useRiwayat() {
     balance,
     transactions,
     getEditableTransaction,
-    updateIncomeNota: updateIncomeNotaRecord,
-    deleteIncomeNota: deleteIncomeNotaRecord,
-    updateExpense: updateExpenseRecord,
-    deleteExpense: deleteExpenseRecord,
+    updateIncomeNota,
+    deleteIncomeNota,
+    updateExpense,
+    deleteExpense,
   }
 }

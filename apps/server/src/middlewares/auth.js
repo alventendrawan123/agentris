@@ -22,5 +22,14 @@ function authenticateToken(req, res, next) {
   return response(res, 401, 'Unauthorized')
 }
 
-export { authenticateToken }
+function authorizeRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return response(res, 403, 'Kamu tidak memiliki izin untuk melakukan aksi ini')
+    }
+    return next()
+  }
+}
+
+export { authenticateToken, authorizeRole }
 export default authenticateToken

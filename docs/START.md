@@ -29,7 +29,7 @@ agentris/
 │   │   └── src/
 │   │       ├── apis/                   # SATU-SATUNYA folder untuk Axios & pemanggilan HTTP ke Backend
 │   │       ├── context/                # React Context global (mis. AuthProvider.jsx)
-│   │       ├── pages/                  # Halaman route (Dashboard, Catatan, Riwayat, Ulasan, Login, Registration, NotFound)
+│   │       ├── pages/                  # Halaman route (Dashboard, Catatan, Riwayat, Menu, Ulasan, Login, Registration, NotFound)
 │   │       ├── components/
 │   │       │   ├── auth/               # Komponen form & route guard (ProtectedRoute, GuestRoute, dll.)
 │   │       │   ├── catatan/            # Fitur pencatatan (pemasukan/ & pengeluaran/)
@@ -37,11 +37,13 @@ agentris/
 │   │       │   ├── common/             # Komponen reusable lintas halaman (Balance, Alert, DateInput, Panel, dll.)
 │   │       │   ├── dashboard/          # Grafik Recharts, Terlaris, RecentTransactions, ReviewSentiment
 │   │       │   ├── layout/             # Navigation & PageLayout
-│   │       │   ├── riwayat/            # Daftar & item riwayat transaksi
+│   │       │   ├── menu/               # Tabel katalog, MenuFormModal, dialog hapus menu
+│   │       │   ├── riwayat/            # Daftar riwayat, EditTransactionModal, dialog hapus
+│   │       │   ├── ulasan/             # Ringkasan rating, kartu & modal ulasan
 │   │       │   └── ui/                 # KHUSUS komponen primitif shadcn/ui
-│   │       ├── hooks/                  # Custom React hooks (state & konsumsi fungsi dari src/apis/)
+│   │       ├── hooks/                  # Custom React hooks (useRemoteData, useMenus, useCatatanData, useUlasanData, dll.)
 │   │       ├── lib/                    # Utilitas teknis ringan (utils.js / cn, authConfig.js)
-│   │       ├── utils/                  # Helper murni (date.js, formatRupiah.js, periodFilter.js, validasi form UI)
+│   │       ├── utils/                  # Helper murni (date, formatRupiah, periodFilter, channels, reviews, constants)
 │   │       ├── App.jsx
 │   │       ├── index.css
 │   │       └── main.jsx

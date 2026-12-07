@@ -19,15 +19,18 @@ import { PERIOD_OPTIONS } from '@/utils/periodFilter'
 const SENTIMENT_LABELS = {
   positif: 'Positif',
   negatif: 'Negatif',
+  netral: 'Netral',
 }
 
 function Ulasan() {
   const { user } = useAuth()
-  const { alert, showSuccess, clearAlert } = useAlert()
+  const { alert, showSuccess, showError, clearAlert } = useAlert()
   const [isAddOpen, setIsAddOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState(null)
 
   const {
+    loading,
+    error,
     period,
     setPeriod,
     startDate,
@@ -54,16 +57,26 @@ function Ulasan() {
 
   const canDelete = AUTH_GUARD_DISABLED ? true : user?.role === 'owner'
 
-  const handleAddReview = (payload) => {
-    const created = addReview(payload)
+  const handleAddReview = async (payload) => {
+    const result = await addReview(payload)
+    if (!result.ok) return result
+
     setIsAddOpen(false)
+    const label = SENTIMENT_LABELS[result.data.sentimen]
     showSuccess(
-      `Ulasan ditambahkan (Sentimen: ${SENTIMENT_LABELS[created.sentimen] ?? created.sentimen})`,
+      label
+        ? `Ulasan ditambahkan (Sentimen: ${label})`
+        : 'Ulasan ditambahkan. Sentimen belum dianalisis karena layanan AI belum tersedia.',
     )
+    return result
   }
 
-  const handleConfirmDelete = (id) => {
-    deleteReview(id)
+  const handleConfirmDelete = async (id) => {
+    const result = await deleteReview(id)
+    if (!result.ok) {
+      showError(result.error)
+      return
+    }
     setPendingDelete(null)
     showSuccess('Ulasan berhasil dihapus')
   }
@@ -156,6 +169,8 @@ function Ulasan() {
 
       <ReviewList
         reviews={reviews}
+        loading={loading}
+        error={error}
         summary={summary}
         sentimentFilter={sentimentFilter}
         onSentimentFilterChange={setSentimentFilter}

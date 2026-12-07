@@ -7,7 +7,7 @@ import DropdownSelect from '@/components/common/DropdownSelect'
 import PageHeader from '@/components/common/PageHeader'
 import PageLayout from '@/components/layout/PageLayout'
 import DeleteTransactionDialog from '@/components/riwayat/DeleteTransactionDialog'
-import EditTransactionDrawer from '@/components/riwayat/EditTransactionDrawer'
+import EditTransactionModal from '@/components/riwayat/EditTransactionModal'
 import Transaksi from '@/components/riwayat/Transaksi'
 import { useAlert } from '@/hooks/useAlert'
 import { useRiwayat } from '@/hooks/useRiwayat'
@@ -19,10 +19,14 @@ function Riwayat() {
   const [pendingDelete, setPendingDelete] = useState(null)
 
   const {
+    loading,
+    error,
     period,
     setPeriod,
     typeFilter,
     setTypeFilter,
+    buyerFilter,
+    setBuyerFilter,
     viewMode,
     setViewMode,
     searchQuery,
@@ -47,31 +51,31 @@ function Riwayat() {
     }
   }
 
-  const handleSaveIncome = (transaksiId, payload) => {
-    const result = updateIncomeNota(transaksiId, payload)
+  const handleSaveIncome = async (transaksiId, payload) => {
+    const result = await updateIncomeNota(transaksiId, payload)
     if (!result.ok) {
       showError(result.error || 'Gagal menyimpan perubahan nota')
       return
     }
     setEditingTx(null)
-    showSuccess(`Nota ${transaksiId} berhasil diperbarui`)
+    showSuccess('Nota berhasil diperbarui')
   }
 
-  const handleSaveExpense = (id, payload) => {
-    const result = updateExpense(id, payload)
+  const handleSaveExpense = async (id, payload) => {
+    const result = await updateExpense(id, payload)
     if (!result.ok) {
       showError(result.error || 'Gagal menyimpan perubahan pengeluaran')
       return
     }
     setEditingTx(null)
-    showSuccess(`Pengeluaran ${id} berhasil diperbarui`)
+    showSuccess('Pengeluaran berhasil diperbarui')
   }
 
-  const handleConfirmDelete = (tx) => {
+  const handleConfirmDelete = async (tx) => {
     const isIncome = tx.tipe === 'pemasukan'
     const result = isIncome
-      ? deleteIncomeNota(tx.transaksiId)
-      : deleteExpense(tx.id)
+      ? await deleteIncomeNota(tx.transaksiId)
+      : await deleteExpense(tx.id)
 
     if (!result.ok) {
       showError(result.error || 'Gagal menghapus transaksi')
@@ -81,9 +85,7 @@ function Riwayat() {
     setPendingDelete(null)
     setEditingTx(null)
     showSuccess(
-      isIncome
-        ? `Nota ${tx.transaksiId} berhasil dihapus`
-        : `Pengeluaran ${tx.id} berhasil dihapus`,
+      isIncome ? 'Nota berhasil dihapus' : 'Pengeluaran berhasil dihapus',
     )
   }
 
@@ -104,7 +106,7 @@ function Riwayat() {
           )}
 
           {editingTx && (
-            <EditTransactionDrawer
+            <EditTransactionModal
               key={`${editingTx.tipe}-${editingTx.transaksiId || editingTx.id}`}
               transaction={editingTx}
               onClose={() => setEditingTx(null)}
@@ -159,8 +161,12 @@ function Riwayat() {
       <div className="flex-1 min-h-0">
         <Transaksi
           items={transactions}
+          loading={loading}
+          error={error}
           typeFilter={typeFilter}
           onTypeFilterChange={setTypeFilter}
+          buyerFilter={buyerFilter}
+          onBuyerFilterChange={setBuyerFilter}
           viewMode={viewMode}
           onViewModeChange={setViewMode}
           searchQuery={searchQuery}

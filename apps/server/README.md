@@ -185,17 +185,29 @@ Buka `http://localhost:3000/` di browser atau Postman/cURL. Jika berhasil, serve
 | Auth | `POST` | `/api/auth/refresh` | Perbarui cookie `accessToken` memakai cookie `refreshToken` |
 | Auth | `POST` | `/api/auth/logout` | Cabut refresh token & hapus cookie sesi |
 | Users | `GET` | `/api/auth/me` | Ambil profil pengguna aktif (terproteksi `authenticateToken`) |
-| Catatan | `GET` | `/api/catatan` | Ambil gabungan transaksi pemasukan & pengeluaran + ringkasan balance |
-| Catatan | `GET` | `/api/penjualan` | Ambil daftar transaksi pemasukan |
-| Catatan | `POST` | `/api/penjualan` | Tambah catatan pemasukan (nota penjualan) |
-| Catatan | `GET` | `/api/pengeluaran` | Ambil daftar transaksi pengeluaran |
-| Catatan | `POST` | `/api/pengeluaran` | Tambah catatan pengeluaran (mendukung multi-item / `batchId`) |
-| Menus | `POST` | `/api/menus` | Tambah menu baru |
-| Menus | `GET` | `/api/menus` | Ambil semua menu (mendukung query `?search=`, `?kategori=`, `?aktif=`) |
+| Catatan | `GET` | `/api/catatan` | Gabungan pemasukan & pengeluaran per item + `balance` (`?startDate=&endDate=&sumberData=`) |
+| Catatan | `GET` | `/api/penjualan` | Daftar nota pemasukan |
+| Catatan | `POST` | `/api/penjualan` | Tambah nota pemasukan (`namaPembeli`: Umum/GoFood/ShopeeFood) |
+| Catatan | `GET` | `/api/penjualan/:id` | Detail 1 nota |
+| Catatan | `PUT` | `/api/penjualan/:id` | Ubah nota (item lama pakai `idDetail`, item baru pakai `menuId`) |
+| Catatan | `DELETE` | `/api/penjualan/:id` | Hapus nota beserta detailnya |
+| Catatan | `GET` | `/api/pengeluaran` | Daftar pengeluaran |
+| Catatan | `POST` | `/api/pengeluaran` | Tambah pengeluaran multi-item (`kategori`: Umum/GoFood/ShopeeFood) |
+| Catatan | `PUT` | `/api/pengeluaran/:id` | Ubah 1 item pengeluaran |
+| Catatan | `DELETE` | `/api/pengeluaran/:id` | Hapus 1 item pengeluaran |
+| Menus | `GET` | `/api/menus` | Ambil semua menu (`?search=`, `?kategori=`, `?aktif=`) |
 | Menus | `GET` | `/api/menus/name/:name` | Cari menu berdasarkan nama |
-| Menus | `GET` | `/api/menus/:id` | Ambil detail menu berdasarkan ID |
-| Menus | `PUT` | `/api/menus/:id` | Perbarui data menu berdasarkan ID |
-| Menus | `DELETE` | `/api/menus/:id` | Hapus menu berdasarkan ID |
+| Menus | `GET` | `/api/menus/:id` | Detail menu berdasarkan ID |
+| Menus | `POST` | `/api/menus` | Tambah menu baru *(owner)* |
+| Menus | `PUT` | `/api/menus/:id` | Perbarui menu *(owner)* |
+| Menus | `DELETE` | `/api/menus/:id` | Hapus menu *(owner)* |
+| Ulasan | `GET` | `/api/ulasan` | Daftar ulasan + ringkasan sentimen (`?startDate=&endDate=&sentimen=&sumber=&search=`) |
+| Ulasan | `POST` | `/api/ulasan` | Simpan ulasan; sentimen dari AI Service `/sentiment` bila tersedia, jika tidak `null` |
+| Ulasan | `DELETE` | `/api/ulasan/:id` | Hapus ulasan *(owner)* |
+
+Seluruh endpoint selain `/`, `/api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, dan `/api/auth/logout` memakai `authenticateToken`. Tanda *(owner)* berarti juga memakai `authorizeRole('owner')`. Modul `Dashboard` dan `ChatBot` masih berupa file kosong (rencana).
+
+> **Migrasi baru:** `prisma/migrations/20261207000000_add_pengeluaran_kategori` menambah kolom `pengeluaran.kategori`. Jalankan `npm run prisma:migrate` (development) atau `npm run prisma:deploy` lalu `npm run prisma:generate`.
 
 Untuk spesifikasi kontrak request/response lengkap dan skema tabel database, lihat dokumentasi utama:
 - [Kontrak API (`docs/API_CONTRACT.md`)](../../docs/API_CONTRACT.md)

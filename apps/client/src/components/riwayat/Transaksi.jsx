@@ -3,6 +3,7 @@ import DropdownSelect from '@/components/common/DropdownSelect'
 import Panel from '@/components/common/Panel'
 import Search from '@/components/common/Search'
 import { cn } from '@/lib/utils'
+import { CHANNEL_FILTER_OPTIONS } from '@/utils/channels'
 import TransaksiList from './TransaksiList'
 
 const TYPE_FILTERS = [
@@ -18,8 +19,12 @@ const VIEW_MODES = [
 
 function Transaksi({
   items = [],
+  loading = false,
+  error = null,
   typeFilter = 'semua',
   onTypeFilterChange,
+  buyerFilter = 'semua',
+  onBuyerFilterChange,
   viewMode = 'nota',
   onViewModeChange,
   searchQuery = '',
@@ -70,18 +75,48 @@ function Transaksi({
       }
       contentClassName="flex flex-col overflow-hidden"
     >
-      <div className="mb-3 shrink-0">
+      <div className="mb-3 flex shrink-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <Search
           value={searchQuery}
           onChange={onSearchChange}
-          placeholder="Cari menu, belanja, pembeli, atau nomor nota..."
+          placeholder="Cari menu, belanja, atau pembeli..."
           className="w-full sm:w-full md:w-96"
         />
+
+        <div
+          role="tablist"
+          aria-label="Filter pembeli"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {CHANNEL_FILTER_OPTIONS.map(({ label, value }) => {
+            const isActive = buyerFilter === value
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onBuyerFilterChange?.(value)}
+                className={cn(
+                  'rounded-full px-4 py-1.5 text-sm font-medium transition-colors cursor-pointer',
+                  isActive
+                    ? 'bg-foreground text-background'
+                    : 'border border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                )}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-1 pb-4 sm:px-2">
         <TransaksiList
           items={items}
+          emptyMessage={
+            error || (loading ? 'Memuat riwayat transaksi...' : undefined)
+          }
           viewMode={viewMode}
           onEdit={onEdit}
         />

@@ -8,6 +8,8 @@ import { formatRupiah } from '@/utils/formatRupiah'
 
 function MenuTable({
   menus = [],
+  loading = false,
+  error = null,
   categoryTabs = [],
   categoryFilter,
   onCategoryFilterChange,
@@ -83,9 +85,14 @@ function MenuTable({
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-        {menus.length === 0 ? (
+        {error || loading || menus.length === 0 ? (
           <EmptyState
-            message="Tidak ada menu yang cocok dengan filter ini."
+            message={
+              error ||
+              (loading
+                ? 'Memuat daftar menu...'
+                : 'Tidak ada menu yang cocok dengan filter ini.')
+            }
             className="min-h-48"
           />
         ) : (
@@ -110,19 +117,8 @@ function MenuTable({
                     )}
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
-                      <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-background text-muted-foreground/60">
-                        {menu.image ? (
-                          <img
-                            src={menu.image}
-                            alt={menu.name}
-                            className={cn(
-                              'h-full w-full object-cover',
-                              !isActive && 'opacity-50 grayscale',
-                            )}
-                          />
-                        ) : (
-                          <UtensilsCrossed className="h-5 w-5" />
-                        )}
+                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-border bg-background text-muted-foreground/60">
+                        <UtensilsCrossed className="h-5 w-5" />
                       </div>
 
                       <div className="min-w-0">

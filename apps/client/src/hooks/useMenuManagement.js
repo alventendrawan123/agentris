@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import {
-  createMenuRecord,
-  deleteMenuRecord,
-  toggleMenuActiveRecord,
-  updateMenuRecord,
-  useMenusData,
-} from '@/lib/mockStore'
+  createMenuRequest,
+  deleteMenuRequest,
+  updateMenuRequest,
+} from '@/apis/menuApi'
+import { useMenus } from '@/hooks/useMenus'
+import { runMutation } from '@/hooks/useRemoteData'
 
 export const MENU_STATUS_OPTIONS = [
   { label: 'Semua Status', value: 'semua' },
@@ -14,7 +14,7 @@ export const MENU_STATUS_OPTIONS = [
 ]
 
 export function useMenuManagement() {
-  const menus = useMenusData()
+  const { menus, loading, error, reload } = useMenus()
   const [searchQuery, setSearchQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('Semua')
   const [statusFilter, setStatusFilter] = useState('semua')
@@ -83,7 +83,27 @@ export function useMenuManagement() {
     setSearchQuery('')
   }
 
+  const withReload = async (request, fallbackMessage) => {
+    const result = await runMutation(request, fallbackMessage)
+    if (result.ok) reload()
+    return result
+  }
+
+  const addMenu = (payload) =>
+    withReload(() => createMenuRequest(payload), 'Gagal menambahkan menu')
+
+  const updateMenu = (id, updates) =>
+    withReload(() => updateMenuRequest(id, updates), 'Gagal memperbarui menu')
+
+  const toggleMenuActive = (menu) =>
+    updateMenu(menu.id, { aktif: menu.aktif === false })
+
+  const deleteMenu = (id) =>
+    withReload(() => deleteMenuRequest(id), 'Gagal menghapus menu')
+
   return {
+    loading,
+    error,
     menus: filteredMenus,
     allCategories: categories,
     categoryTabs,
@@ -96,9 +116,9 @@ export function useMenuManagement() {
     setStatusFilter,
     hasActiveFilters,
     resetFilters,
-    addMenu: createMenuRecord,
-    updateMenu: updateMenuRecord,
-    toggleMenuActive: toggleMenuActiveRecord,
-    deleteMenu: deleteMenuRecord,
+    addMenu,
+    updateMenu,
+    toggleMenuActive,
+    deleteMenu,
   }
 }

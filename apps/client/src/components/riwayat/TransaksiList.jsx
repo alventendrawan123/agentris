@@ -2,11 +2,11 @@ import EmptyState from '@/components/common/EmptyState'
 import { cn } from '@/lib/utils'
 import TransaksiItem from './TransaksiItem'
 
-function TransaksiList({ items = [], viewMode = 'item', onEdit }) {
-  if (items.length === 0) {
+function TransaksiList({ items = [], viewMode = 'item', onEdit, emptyMessage }) {
+  if (emptyMessage || items.length === 0) {
     return (
       <EmptyState
-        message="Belum ada riwayat transaksi pada filter ini."
+        message={emptyMessage || 'Belum ada riwayat transaksi pada filter ini.'}
         className="min-h-48"
       />
     )
