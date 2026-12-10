@@ -155,12 +155,14 @@ function Ulasan() {
             distribution={summary.ratingDistribution}
             activeStar={ratingFilter}
             onSelectStar={toggleRatingFilter}
+            loading={loading}
           />
         </div>
 
         <div className="lg:col-span-7">
           <ReviewStats
             summary={summary}
+            loading={loading}
             activeSentiment={sentimentFilter}
             onToggleSentiment={toggleSentimentFilter}
           />

@@ -155,6 +155,7 @@ function Riwayat() {
           pemasukan={balance.pemasukan}
           pengeluaran={balance.pengeluaran}
           selisih={balance.selisih}
+          loading={loading}
         />
       </div>
 

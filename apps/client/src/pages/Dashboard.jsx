@@ -16,6 +16,8 @@ import { PERIOD_OPTIONS } from '@/utils/periodFilter'
 function Dashboard() {
   const { user } = useAuth()
   const {
+    loading,
+    reviewsLoading,
     error,
     period,
     setPeriod,
@@ -63,6 +65,7 @@ function Dashboard() {
         pemasukan={balance.pemasukan}
         pengeluaran={balance.pengeluaran}
         selisih={balance.selisih}
+        loading={loading}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -71,11 +74,12 @@ function Dashboard() {
             data={chartData}
             chartType={chartType}
             highlights={highlights}
+            loading={loading}
           />
         </div>
 
         <div className="lg:col-span-1">
-          <Terlaris items={topMenus} />
+          <Terlaris items={topMenus} loading={loading} />
         </div>
       </div>
 
@@ -84,11 +88,12 @@ function Dashboard() {
           <RecentTransactions
             items={recentTransactions}
             isToday={period === 'hari'}
+            loading={loading}
           />
         </div>
 
         <div className="lg:col-span-1">
-          <ReviewSentiment sentiment={sentiment} />
+          <ReviewSentiment sentiment={sentiment} loading={reviewsLoading} />
         </div>
       </div>
     </PageLayout>

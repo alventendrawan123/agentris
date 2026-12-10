@@ -11,6 +11,7 @@ function RatingSummary({
   distribution = [],
   activeStar = null,
   onSelectStar,
+  loading = false,
 }) {
   const formattedAvg = averageRating.toFixed(1).replace('.', ',')
 
@@ -20,9 +21,13 @@ function RatingSummary({
         Rating Pelanggan
       </h2>
 
-      {ratedCount === 0 ? (
+      {loading || ratedCount === 0 ? (
         <EmptyState
-          message="Belum ada ulasan ber-rating pada periode ini."
+          message={
+            loading
+              ? 'Memuat rating pelanggan...'
+              : 'Belum ada ulasan ber-rating pada periode ini.'
+          }
           className="mt-4"
         />
       ) : (

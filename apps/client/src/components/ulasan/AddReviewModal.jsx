@@ -190,6 +190,7 @@ function AddReviewModal({ onClose, onSubmit }) {
               <textarea
                 id="review-content"
                 rows={4}
+                maxLength={2000}
                 value={isiUlasan}
                 onChange={(event) => {
                   setIsiUlasan(event.target.value)

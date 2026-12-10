@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import Panel from '@/components/common/Panel'
 import TransaksiList from '@/components/riwayat/TransaksiList'
 
-function RecentTransactions({ items = [], isToday = false }) {
+function RecentTransactions({ items = [], isToday = false, loading = false }) {
   return (
     <Panel
       title={isToday ? 'Transaksi Hari Ini' : 'Transaksi Terbaru'}
@@ -16,7 +16,10 @@ function RecentTransactions({ items = [], isToday = false }) {
       }
       contentClassName="overflow-y-auto px-1 sm:px-2"
     >
-      <TransaksiList items={items} />
+      <TransaksiList
+        items={items}
+        emptyMessage={loading ? 'Memuat transaksi...' : undefined}
+      />
     </Panel>
   )
 }

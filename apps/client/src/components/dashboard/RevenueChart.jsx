@@ -12,7 +12,12 @@ function formatBusiestDates(dates = []) {
   return `${formatted.join(', ')}${suffix}`
 }
 
-function RevenueChart({ data = [], chartType = 'bar', highlights }) {
+function RevenueChart({
+  data = [],
+  chartType = 'bar',
+  highlights,
+  loading = false,
+}) {
   const {
     totalNota = 0,
     averageOrderValue = 0,
@@ -22,9 +27,13 @@ function RevenueChart({ data = [], chartType = 'bar', highlights }) {
 
   return (
     <Panel title="Pemasukan & Pengeluaran">
-      {data.length === 0 ? (
+      {loading || data.length === 0 ? (
         <EmptyState
-          message="Belum ada data transaksi pada periode ini."
+          message={
+            loading
+              ? 'Memuat data transaksi...'
+              : 'Belum ada data transaksi pada periode ini.'
+          }
           className="h-[280px]"
         />
       ) : (

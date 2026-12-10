@@ -1,7 +1,13 @@
 import EmptyState from '@/components/common/EmptyState'
 import { cn } from '@/lib/utils'
+import { getUnlabeledSentimentNote } from '@/utils/reviews'
 
-function ReviewStats({ summary, activeSentiment = 'semua', onToggleSentiment }) {
+function ReviewStats({
+  summary,
+  loading = false,
+  activeSentiment = 'semua',
+  onToggleSentiment,
+}) {
   const {
     total = 0,
     positif = 0,
@@ -9,6 +15,7 @@ function ReviewStats({ summary, activeSentiment = 'semua', onToggleSentiment }) 
     positifPct = 0,
     negatifPct = 0,
   } = summary ?? {}
+  const unlabeledNote = getUnlabeledSentimentNote(summary)
 
   const sentimentTiles = [
     {
@@ -42,13 +49,23 @@ function ReviewStats({ summary, activeSentiment = 'semua', onToggleSentiment }) 
         </span>
       </div>
 
-      {total === 0 ? (
+      {loading || total === 0 ? (
         <EmptyState
-          message="Belum ada statistik ulasan pada periode ini."
+          message={
+            loading
+              ? 'Memuat statistik ulasan...'
+              : 'Belum ada statistik ulasan pada periode ini.'
+          }
           className="mt-4"
         />
       ) : (
         <div className="mt-5 flex flex-1 flex-col justify-between gap-4">
+          {unlabeledNote && (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {unlabeledNote}
+            </p>
+          )}
+
           <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-secondary">
             {positifPct > 0 && (
               <div
