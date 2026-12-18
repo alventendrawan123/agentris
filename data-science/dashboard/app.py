@@ -111,8 +111,8 @@ def render_forecast_tab():
         )
         if top_row is not None:
             c2.metric(
-                "Menu prediksi tertinggi",
-                f"{top_row['nama_menu']} ({int(top_row['prediksi_porsi'])} porsi)",
+                f"Menu tertinggi ({int(top_row['prediksi_porsi'])} porsi)",
+                str(top_row["nama_menu"]),
                 border=True,
             )
         mae_val = metrics.get("test_mae_int")
