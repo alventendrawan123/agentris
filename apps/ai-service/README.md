@@ -173,17 +173,16 @@ Contoh respons `200 OK` (dipotong untuk ringkasan; respons penuh berisi 23 menu)
 }
 ```
 
-#### Melatih model forecast dan menjalankan pytest
+#### Melatih model forecast
 
 Jalankan di PowerShell dari folder `apps/ai-service`:
 
 ```powershell
 # Latih dan evaluasi model forecast -> menulis models/forecast_model.joblib & reports/forecast_evaluation.json
 .\.venv\Scripts\python.exe training\train_forecast.py --verbose
-
-# Pasang dependensi uji bila belum ada (pytest & httpx) lalu jalankan pengujian endpoint /v1/forecast
-.\.venv\Scripts\python.exe -m pytest -v
 ```
+
+Setelah model dilatih dan server FastAPI dimulai ulang, endpoint `GET /v1/forecast` dapat dicoba langsung melalui [Swagger lokal](http://127.0.0.1:8000/docs) dengan menekan tombol **Authorize** dan mengisi header `X-API-Key` sesuai `AI_INTERNAL_API_KEY`.
 
 Ringkasan lengkap perbandingan Baseline MA-7 vs model ML, uji ablasi fitur, dan keterbatasan data tersedia di [README Data Science](../../data-science/README.md#model-forecast-penjualan-harian-per-menu-36) dan [reports/forecast_evaluation.json](reports/forecast_evaluation.json).
 
