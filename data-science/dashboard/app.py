@@ -1,10 +1,13 @@
 """Agentris standalone sales analytics dashboard for Streamlit."""
 from hashlib import sha256
 
+from datetime import date
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
+from forecast import day_name_id, load_evaluation_report, load_forecast_model, wib_tomorrow
 from sales import DEMO, REQUIRED, filter_sales, read_sales, summarize
 
 st.set_page_config(page_title="Dashboard Streamlit | Agentris Data Science", page_icon="📊", layout="wide")
@@ -35,6 +38,239 @@ def rupiah(value):
 @st.cache_data(show_spinner=False)
 def demo(data):
     return read_sales(data, DEMO.name)
+
+
+@st.cache_resource(show_spinner=False)
+def forecast_model():
+    return load_forecast_model()
+
+
+@st.cache_data(show_spinner=False)
+def forecast_evaluation():
+    return load_evaluation_report()
+
+
+def format_decimal(value, digits=2):
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
+def format_percent(value, digits=1):
+    return f"{value * 100:.{digits}f}%".replace(".", ",")
+
+
+def render_forecast_tab():
+    model = forecast_model()
+    report = forecast_evaluation()
+    tomorrow = wib_tomorrow()
+
+    st.markdown("#### Saran persiapan porsi harian per menu")
+    st.caption(
+        f"Model aktif: {model.model_label} · Data latih: penjualan simulasi "
+        f"hingga {model.last_observed_date} (bukan data transaksi nyata warung)."
+    )
+
+    col_date, col_horizon, col_cat = st.columns([2, 2, 3])
+    with col_date:
+        target_date = st.date_input(
+            "Tanggal prediksi (WIB)",
+            value=tomorrow,
+            min_value=date(2026, 8, 8),
+            max_value=date(2027, 12, 31),
+            format="DD/MM/YYYY",
+            key="forecast_target_date",
+        )
+    with col_horizon:
+        horizon_label = st.radio(
+            "Rentang prediksi",
+            options=["1 hari", "7 hari"],
+            horizontal=True,
+            key="forecast_horizon",
+        )
+    categories = ["Semua"] + sorted({str(item["kategori"]) for item in model.menus})
+    with col_cat:
+        selected_cat = st.radio(
+            "Kategori menu",
+            options=categories,
+            horizontal=True,
+            key="forecast_category",
+        )
+
+    if horizon_label == "1 hari":
+        preds = pd.DataFrame(model.predict(target_date))
+        if selected_cat != "Semua":
+            preds = preds[preds["kategori"] == selected_cat].copy()
+        total_portions = int(preds["prediksi_porsi"].sum()) if not preds.empty else 0
+        top_row = preds.iloc[0] if not preds.empty else None
+        metrics = model.metrics or {}
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric(
+            f"Total saran porsi ({day_name_id(target_date)}, {target_date.strftime('%d/%m/%Y')})",
+            f"{number(total_portions)} porsi",
+            border=True,
+        )
+        if top_row is not None:
+            c2.metric(
+                "Menu prediksi tertinggi",
+                f"{top_row['nama_menu']} ({int(top_row['prediksi_porsi'])} porsi)",
+                border=True,
+            )
+        mae_val = metrics.get("test_mae_int")
+        delta_pct = metrics.get("mae_improvement_vs_ma7_pct")
+        if mae_val is not None:
+            delta_text = f"-{format_decimal(delta_pct, 1)}% vs MA-7" if delta_pct is not None else None
+            c3.metric(
+                "MAE uji holdout (28 hari)",
+                f"{format_decimal(mae_val, 4)} porsi",
+                delta=delta_text,
+                delta_color="normal",
+                border=True,
+            )
+
+        if preds.empty:
+            st.info("Tidak ada menu pada kategori ini.")
+        else:
+            left_f, right_f = st.columns([3, 2])
+            with left_f, st.container(border=True):
+                st.markdown("#### Distribusi saran porsi per menu")
+                chart_df = preds[preds["prediksi_porsi"] > 0].copy()
+                if chart_df.empty:
+                    chart_df = preds.head(10).copy()
+                bar = alt.Chart(chart_df).mark_bar(color=TEAL, cornerRadiusEnd=4).encode(
+                    y=alt.Y(
+                        "nama_menu:N",
+                        title=None,
+                        sort=chart_df["nama_menu"].tolist(),
+                        axis=alt.Axis(labelLimit=150),
+                    ),
+                    x=alt.X("prediksi_porsi:Q", title="Saran porsi", axis=alt.Axis(tickMinStep=1)),
+                    tooltip=[
+                        alt.Tooltip("menu_id:N", title="Kode"),
+                        alt.Tooltip("nama_menu:N", title="Menu"),
+                        alt.Tooltip("kategori:N", title="Kategori"),
+                        alt.Tooltip("prediksi_porsi:Q", title="Prediksi porsi"),
+                    ],
+                )
+                st.altair_chart(bar.properties(height=max(240, 24 * len(chart_df))), width="stretch")
+            with right_f, st.container(border=True):
+                st.markdown("#### Rincian porsi per menu")
+                table_df = preds.rename(
+                    columns={
+                        "menu_id": "Kode",
+                        "nama_menu": "Menu",
+                        "kategori": "Kategori",
+                        "prediksi_porsi": "Prediksi porsi",
+                    }
+                )
+                st.dataframe(table_df, hide_index=True, width="stretch")
+                csv_bytes = table_df.to_csv(index=False).encode("utf-8")
+                st.download_button(
+                    "Unduh saran porsi (CSV)",
+                    data=csv_bytes,
+                    file_name=f"forecast_porsi_{target_date.isoformat()}.csv",
+                    mime="text/csv",
+                    key="download_forecast_csv",
+                )
+    else:
+        horizon = model.predict_range(target_date, days=7)
+        daily_rows = []
+        detail_rows = []
+        for day_item in horizon:
+            items = day_item["predictions"]
+            if selected_cat != "Semua":
+                items = [row for row in items if row["kategori"] == selected_cat]
+            daily_rows.append(
+                {
+                    "tanggal": day_item["tanggal"],
+                    "label": f"{day_item['hari'][:3]} {day_item['tanggal'][8:10]}/{day_item['tanggal'][5:7]}",
+                    "total_porsi": sum(int(row["prediksi_porsi"]) for row in items),
+                }
+            )
+            for row in items:
+                detail_rows.append(
+                    {
+                        "Kode": row["menu_id"],
+                        "Menu": row["nama_menu"],
+                        "Kategori": row["kategori"],
+                        "Tanggal": f"{day_item['hari'][:3]} {day_item['tanggal'][8:10]}/{day_item['tanggal'][5:7]}",
+                        "Porsi": int(row["prediksi_porsi"]),
+                    }
+                )
+        daily_df = pd.DataFrame(daily_rows)
+        st.markdown("#### Perkiraan total porsi 7 hari ke depan")
+        trend_7d = alt.Chart(daily_df).mark_bar(color=BLUE, cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+            x=alt.X("label:N", title=None, sort=daily_df["label"].tolist()),
+            y=alt.Y("total_porsi:Q", title="Total porsi", axis=alt.Axis(tickMinStep=1)),
+            tooltip=[
+                alt.Tooltip("tanggal:N", title="Tanggal"),
+                alt.Tooltip("total_porsi:Q", title="Total saran porsi"),
+            ],
+        )
+        st.altair_chart(trend_7d.properties(height=220), width="stretch")
+        if detail_rows:
+            pivot = (
+                pd.DataFrame(detail_rows)
+                .pivot(index=["Kode", "Menu", "Kategori"], columns="Tanggal", values="Porsi")
+                .fillna(0)
+                .astype(int)
+            )
+            ordered_cols = [row["label"] for row in daily_rows if row["label"] in pivot.columns]
+            pivot = pivot[ordered_cols]
+            pivot["Total 7 hari"] = pivot.sum(axis=1)
+            pivot = pivot.sort_values(["Total 7 hari", "Kode"], ascending=[False, True]).reset_index()
+            st.dataframe(pivot, hide_index=True, width="stretch")
+
+    if report:
+        with st.expander("Evaluasi model, uji ablasi fitur, dan keterbatasan"):
+            ds = report["dataset"]
+            sel = report["selection"]
+            st.write(
+                f"Pembagian berbasis waktu (tanpa kebocoran masa depan): "
+                f"latih **{ds['train_date_range'][0]} s.d. {ds['train_date_range'][1]}** ({ds['train_rows']} baris) · "
+                f"uji holdout **{ds['test_date_range'][0]} s.d. {ds['test_date_range'][1]}** "
+                f"({ds['test_days']} hari / {ds['test_rows']} baris)."
+            )
+            st.info(sel["reason"])
+
+            st.markdown("##### Perbandingan Baseline MA-7 vs Model ML")
+            comp_df = pd.DataFrame(report["model_comparison"])[
+                ["label", "cv_mae_int", "mae_int", "mae_raw", "rmse_raw", "wape", "within_1_portion", "within_2_portions"]
+            ].rename(
+                columns={
+                    "label": "Model",
+                    "cv_mae_int": "CV MAE (5-fold)",
+                    "mae_int": "Test MAE (porsi)",
+                    "mae_raw": "Test MAE (mentah)",
+                    "rmse_raw": "RMSE",
+                    "wape": "WAPE",
+                    "within_1_portion": "Akurasi ±1 porsi",
+                    "within_2_portions": "Akurasi ±2 porsi",
+                }
+            )
+            comp_df["WAPE"] = comp_df["WAPE"].map(format_percent)
+            comp_df["Akurasi ±1 porsi"] = comp_df["Akurasi ±1 porsi"].map(format_percent)
+            comp_df["Akurasi ±2 porsi"] = comp_df["Akurasi ±2 porsi"].map(format_percent)
+            st.dataframe(comp_df, hide_index=True, width="stretch")
+
+            st.markdown(f"##### Pengaruh Feature Engineering (Ablasi pada {report['feature_ablation']['architecture']})")
+            abl_df = pd.DataFrame(report["feature_ablation"]["stages"])[
+                ["stage", "feature_count", "cv_mae_int", "mae_int", "rmse_raw", "within_2_portions"]
+            ].rename(
+                columns={
+                    "stage": "Tahap Fitur",
+                    "feature_count": "Jumlah Fitur",
+                    "cv_mae_int": "CV MAE",
+                    "mae_int": "Test MAE",
+                    "rmse_raw": "RMSE",
+                    "within_2_portions": "Akurasi ±2 porsi",
+                }
+            )
+            abl_df["Akurasi ±2 porsi"] = abl_df["Akurasi ±2 porsi"].map(format_percent)
+            st.dataframe(abl_df, hide_index=True, width="stretch")
+
+            st.markdown("##### Keterbatasan dan jadwal latih ulang")
+            for note in report.get("limitations", []):
+                st.write(f"- {note}")
 
 
 def portions(df, field, title):
@@ -83,14 +319,16 @@ def charts(df, ranking):
         )
         st.altair_chart(bars.properties(height=225), width="stretch")
         st.caption("Jika jumlah unit sama, omzet yang lebih tinggi didahulukan.")
-    channel, details = st.tabs(["Asal pesanan", "Rincian penjualan"])
+    forecast_tab, channel, details = st.tabs(["Prediksi porsi (Forecast)", "Asal pesanan", "Rincian penjualan"])
+    with forecast_tab:
+        render_forecast_tab()
     with channel:
         portions(df, "kanal", "Omzet menurut asal pesanan")
         st.caption("Umum mencakup semua penanda pembeli selain GoFood dan ShopeeFood.")
         if "metode_bayar" in df:
             portions(df, "metode_bayar", "Porsi omzet per metode bayar")
         if "jam" in df:
-            grid = df.groupby([df.tanggal.dt.dayofweek.rename("hari"), "jam"]).id_transaksi.nunique()
+            grid = df.groupby([df.tanggal.dt.day_of_week.rename("hari"), "jam"]).id_transaksi.nunique()
             grid = grid.rename("nota").reset_index()
             grid["hari"] = grid.hari.map(dict(enumerate(DAYS)))
             st.markdown("#### Jumlah nota menurut hari dan jam")
