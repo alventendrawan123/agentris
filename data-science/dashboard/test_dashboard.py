@@ -99,13 +99,19 @@ class SalesTest(unittest.TestCase):
 
         app = AppTest.from_file(str(APP), default_timeout=20).run()
         self.assertFalse(app.exception)
-        # 4 KPI penjualan + 3 metrik ringkasan forecast pada tab Prediksi porsi
+        # 4 KPI penjualan + 3 metrik ringkasan saran persiapan porsi
         self.assertGreaterEqual(len(app.metric), 7)
         self.assertIn("porsi", app.metric[4].value)
-        # Uji perpindahan tanggal target, rentang 7 hari, dan filter kategori di tab Forecast
+        # Pastikan tidak ada istilah teknis evaluasi model di tampilan pemilik warung
+        all_markdown = " ".join(m.value for m in app.markdown)
+        self.assertNotIn("MAE", all_markdown)
+        self.assertNotIn("Ablasi", all_markdown)
+        # Uji perpindahan tanggal, rentang 7 hari, filter kategori, dan opsi tampilkan menu 0 porsi
         app.date_input(key="forecast_target_date").set_value(date(2026, 11, 1)).run()
         self.assertFalse(app.exception)
         app.radio(key="forecast_horizon").set_value("7 hari").run()
+        self.assertFalse(app.exception)
+        app.checkbox(key="forecast_show_zero").set_value(True).run()
         self.assertFalse(app.exception)
         app.radio(key="forecast_category").set_value("Soto").run()
         self.assertFalse(app.exception)

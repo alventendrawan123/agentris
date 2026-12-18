@@ -25,9 +25,9 @@ Secara default, dasbor ini membaca [penjualan simulasi](../datasets/processed/pe
 
 Kedua tanggal batas ikut dihitung. Jika filter menu dipilih, hanya subtotal menu tersebut yang masuk ke omzet, dengan pembagi jumlah nota berbeda yang memuat menu terpilih. Pembulatan rata-rata memakai rupiah terdekat (setengah dibulatkan ke atas), dan urutan peringkat mengikuti [kontrak dasbor](../../docs/DASHBOARD_CONTRACT.md).
 
-## Prediksi porsi harian per menu (Forecast)
+## Saran persiapan porsi harian per menu
 
-Tab **Prediksi porsi (Forecast)** menampilkan saran jumlah porsi bulat (`>= 0`) untuk 23 menu warung pada tanggal pilihan (bawaan: tanggal besok WIB / `Asia/Jakarta`) maupun proyeksi 7 hari ke depan, lengkap dengan filter kategori menu, tombol unduh CSV, serta panel evaluasi perbandingan model (`Baseline MA-7` vs model ML) dan uji ablasi fitur dari [laporan evaluasi](../reports/forecast_evaluation.json).
+Tab **Saran persiapan porsi** menampilkan perkiraan jumlah porsi bulat (`>= 0`) untuk membantu pemilik warung memperkirakan persiapan harian maupun rencana 7 hari ke depan dengan bahasa sederhana (tanpa istilah teknis evaluasi model). Tersedia filter kategori menu, opsi menyembunyikan/menampilkan menu dengan saran `0` porsi, grafik berlabel angka, serta tombol unduh CSV. Dokumentasi teknis evaluasi model (`Baseline MA-7` vs model ML dan uji ablasi) disimpan terpisah di [README Data Science](../README.md#model-forecast-penjualan-harian-per-menu-36) dan [laporan evaluasi](../reports/forecast_evaluation.json).
 
 - Secara lokal, dasbor memuat artefak `apps/ai-service/models/forecast_model.joblib` jika sudah tersedia.
 - Saat dijalankan di lingkungan tanpa file `.joblib` (seperti Streamlit Community Cloud karena `*.joblib` tidak di-commit ke Git), dasbor melatih model terpilih (`Random Forest Regressor (MAE)`) secara cepat dan ter-cache dari CSV penjualan bersih.

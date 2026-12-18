@@ -111,7 +111,7 @@ apps\ai-service\.venv\Scripts\python.exe apps\ai-service\training\train_forecast
 apps\ai-service\.venv\Scripts\python.exe -m unittest data-science/tests/test_forecast.py -v
 ```
 
-Artefak laporan evaluasi tersimpan di [reports/forecast_evaluation.json](reports/forecast_evaluation.json) dan antarmuka interaktifnya tersedia di tab **Prediksi porsi (Forecast)** pada [Dashboard Streamlit](dashboard/README.md), sedangkan penyajian API untuk integrasi Full-Stack tersedia di `GET /v1/forecast` pada [Agentris AI Service](../apps/ai-service/README.md#get-v1forecast).
+Artefak laporan evaluasi tersimpan di [reports/forecast_evaluation.json](reports/forecast_evaluation.json) dan antarmuka untuk pemilik warung tersedia di tab **Saran persiapan porsi** pada [Dashboard Streamlit](dashboard/README.md), sedangkan penyajian API untuk integrasi Full-Stack tersedia di `GET /v1/forecast` pada [Agentris AI Service](../apps/ai-service/README.md#get-v1forecast).
 
 ## Cara menjalankan
 
